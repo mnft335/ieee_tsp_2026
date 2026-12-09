@@ -1,523 +1,750 @@
-We evaluate the proposed method on noisy graph signal inpainting tasks using both synthetic and real-world data.
-The proposed method is compared with graph Laplacian regularization (GLR), graph total variation (GTV), and the sum of GLR and GTV (GLR+GTV).
-In the synthetic experiments, we first examine recovery performance under spurious-edge and overestimated-weight inaccuracies, which directly induce the excessive-penalty failure mode targeted by the proposed regularizer.
-We then consider a mixed-inaccuracy setting in which excessive-penalty and information-loss effects coexist.
-Finally, we conduct experiments on real-world meteorological signals to assess the recovery performance when spatially constructed proxy graphs may naturally mismatch the underlying signal structure.
+In this section, we evaluate the effectiveness of the proposed regularizer through graph signal recovery experiments using synthetic and real-world data.
+In the synthetic experiments, we consider graph signal inpainting under controlled graph inaccuracies to validate the design rationale of the proposed regularizer.
+In the real-world experiments, we consider denoising of meteorological signals using graphs constructed from geographical information to assess its practical effectiveness.
 
 \subsection{Common Experimental Protocol}
+\label{subsec:common-protocol}
 
-We consider noisy graph signal inpainting under the observation model in~\eqref{eq:proposed_observation_model}.
-Unless otherwise noted, the underlying signal $\mathbf{u}^{\ast}$ has $|\mathcal{V}|=256$ entries and is normalized to the range $[0,1]$.
-The observation matrix $\mathbf{\Phi}$ is a binary masking matrix that randomly masks $40\%$ of the signal entries, and the additive Gaussian noise has standard deviation $\sigma=0.05$.
+All graphs used in the experiments are normalized such that the mean of their positive edge weights is equal to one.
+This normalization standardizes the overall edge-weight scale, allowing us to focus on differences in graph connectivity and relative edge weights.
 
-For all experiments, the edge weights of each graph used for recovery are rescaled so that their mean is equal to one before applying the compared methods.
-This common normalization suppresses differences attributable merely to the global weight scale and allows the comparison to focus on the relative graph relations represented by the edge weights.
-It also provides a common scale for the proxy-weighted edge differences whose magnitudes are controlled by the threshold parameter $\tau$ in the proposed regularizer.
+For the methods based on the constrained recovery formulation in Section~IV, the adjustment parameter for the radius of the data-fidelity ball is set to $\theta=0.95$.
+The resulting optimization problems are solved using P-PDS as described in Subsection~IV-B.
+The iterations are terminated when the relative update residual, defined as the norm of the difference between consecutive primal--dual iterates divided by the norm of the current iterate in the preconditioned metric associated with P-PDS, falls below $10^{-6}$ or when the number of iterations reaches $10^5$.
 
-We evaluate GLR, GTV, GLR+GTV, and the proposed method within the constrained recovery framework introduced in Section~IV-A, using identical data-fidelity and box constraints for all methods.
-The radius $r$ of the data-fidelity ball $\mathcal{B}_{\mathbf{v},r}$ is set according to $r=\theta\sigma\sqrt{K}$, where $K$ is the number of observed signal entries, and the adjustment parameter is set to $\theta=0.9$.
-The box constraint is set to $[0,1]^{|\mathcal{V}|}$ because the underlying signals are normalized to $[0,1]$.
-
-All recovery problems are solved using P-PDS with the same numerical accuracy settings.
-For each formulation, the stepsizes are determined using the variable-wise rule described in Section~II-C, with exact operator norms used for the corresponding linear operators.
-Since $\mathbf{\Phi}$ is a binary masking matrix, its operator norm is one.
-All optimization variables are initialized to zero, and the iterations are terminated when the norm of the update between consecutive iterates, measured in the inner-product space associated with P-PDS \cite{chambolle2011first}, becomes smaller than $10^{-9}$ or when the number of iterations reaches $10^{5}$.
-Recovery performance is evaluated using the normalized root mean squared error (NRMSE):
+As discussed in Subsection~III-B, the threshold $\tau$ of the proposed regularizer specifies the range of proxy-weighted signal differences over which the original quadratic evaluation of GLR is preserved.
+It is therefore desirable to set $\tau$ according to the signal and graph under consideration.
+In our experiments, we determine $\tau$ from the magnitudes of the proxy-weighted signal differences computed from the observed signal as
 \begin{equation}
-\operatorname{NRMSE}
+\tau =
+c\,Q_{0.75}\left(
+\left\{
+\sqrt{w_{i,j}}|v_i-v_j|
+\right\}_{(i,j)\in\mathcal{E}_\Omega}
+\right),
+\label{eq:threshold-setting}
+\end{equation}
+where $\mathcal{E}_\Omega$ denotes the set of edges whose endpoints are both observed, $v_i$ denotes the observation at vertex $v_i$, $Q_{0.75}$ denotes the 75th percentile, and $c>0$ is a balancing parameter controlling the threshold.
+
+For methods requiring hyperparameter tuning, the parameters are selected using calibration data and fixed for the subsequent evaluation.
+The calibration and evaluation data are kept separate.
+The specific calibration procedures are described in the respective experimental subsections.
+
+Recovery performance is evaluated using the normalized root mean squared error (NRMSE), defined as
+\begin{equation}
+\mathrm{NRMSE}
 =
-\frac{
-\left\|
-\widehat{\mathbf{u}}-\mathbf{u}^{\ast}
-\right\|_2
-}{
-\left\|
-\mathbf{u}^{\ast}
-\right\|_2
-}.
+\frac{\|\hat{\mathbf{u}}-\mathbf{u}^{\star}\|_2}
+{\|\mathbf{u}^{\star}\|_2},
 \label{eq:nrmse}
 \end{equation}
-Here, $\widehat{\mathbf{u}}$ and $\mathbf{u}^{\ast}$ denote the recovered and underlying signals, respectively, and a smaller NRMSE indicates more accurate recovery.
-For each experimental condition, the reported performance is averaged over $20$ independent trials with independently generated observation masks and noise realizations.
-For a given condition, the underlying signal and proxy graph are kept identical across all trials and methods.
-
-For GLR+GTV and the proposed method, the parameter $\tau$ is selected from nine logarithmically spaced values ranging from $5\times10^{-3}$ to $50$.
-For each method, we select a single common value of $\tau$ for each experiment by minimizing the NRMSE aggregated over all evaluation conditions considered in that experiment.
-This selection is oracle because the NRMSE is evaluated using the underlying signals, but $\tau$ is not optimized separately for individual proxy-graph conditions.
-The conditions included in the aggregation are described in the corresponding experimental subsections.
-In addition, the synthetic experiments examine the sensitivity of the recovery performance to $\tau$, showing similar trends across the different inaccuracy settings.
+where $\hat{\mathbf{u}}$ and $\mathbf{u}^{\star}$ denote the recovered and reference signals, respectively.
+We report the mean NRMSE for each experimental condition.
 
 \subsection{Experiments on Synthetic Data}
-
-\begin{table}[t]
-\centering
-\caption{Settings for generating proxy-graph inaccuracies in the synthetic experiments.
-The parameters $\rho$ and $\beta$ denote the affected-edge fraction and weight-modification factor, respectively.}
-\label{tab:synthetic_settings}
-\begin{tabular}{ccc}
-\toprule
-Inaccuracy & Fraction $\rho$ & Factor $\beta$ \\
-\midrule
-Spurious edges & 0.05, 0.10, 0.15, 0.20 & 2.0 \\
-Overestimated weights & 0.10 & 1.0, 2.0, 3.0, 4.0 \\
-Mixed inaccuracies & 0.02, 0.04, 0.06, 0.08 & 2.0 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table*}[t]
-\centering
-\caption{Average NRMSEs under synthetic proxy-graph inaccuracies for three graph-construction settings.
-``NI'' denotes the no-inaccuracy condition.
-The best and second-best values within each graph setting and inaccuracy level are shown in bold and underlined, respectively.}
-\label{tab:synthetic_nrmse}
-\footnotesize
-\begin{tabularx}{0.99\textwidth}{
-@{}l
-*{5}{Y}
-@{}p{\dimexpr 2\tabcolsep + 6pt\relax}@{}
-*{5}{Y}
-@{}p{\dimexpr 2\tabcolsep + 6pt\relax}@{}
-*{5}{Y}
-@{}
-}
-\toprule
-& \multicolumn{5}{c}{\textbf{Spurious edges} ($\rho$)}
-&
-& \multicolumn{5}{c}{\textbf{Overestimated weights} ($\beta$)}
-&
-& \multicolumn{5}{c}{\textbf{Mixed inaccuracies} ($\rho$)} \\
-\cmidrule(lr){2-6}
-\cmidrule(lr){8-12}
-\cmidrule(lr){14-18}
-Method
-& NI & 0.05 & 0.10 & 0.15 & 0.20
-&
-& NI & 1 & 2 & 3 & 4
-&
-& NI & 0.02 & 0.04 & 0.06 & 0.08 \\
-\midrule
-\multicolumn{18}{@{}l}{\textbf{Setting I (reference): $(0.14,\,1.0)$}} \\
-\addlinespace[2pt]
-GLR
-& 0.1290 & 0.1481 & 0.1631 & 0.1760 & \underline{0.1836}
-&
-& 0.1290 & 0.1311 & 0.1351 & 0.1379 & 0.1399
-&
-& 0.1290 & 0.1342 & 0.1484 & 0.1571 & 0.1656 \\
-GTV
-& \underline{0.1216} & \underline{0.1376} & \underline{0.1581} & 0.1775 & 0.1909
-&
-& \underline{0.1216} & 0.1253 & 0.1318 & 0.1366 & 0.1404
-&
-& \underline{0.1216} & \textbf{0.1259} & \underline{0.1392} & \underline{0.1534} & 0.1687 \\
-GLR+GTV
-& \textbf{0.1208} & 0.1405 & 0.1585 & \underline{0.1737} & \underline{0.1836}
-&
-& \textbf{0.1208} & \textbf{0.1240} & \underline{0.1305} & \underline{0.1356} & \underline{0.1394}
-&
-& \textbf{0.1208} & \underline{0.1265} & 0.1416 & 0.1538 & \underline{0.1644} \\
-Proposed
-& 0.1237 & \textbf{0.1318} & \textbf{0.1452} & \textbf{0.1572} & \textbf{0.1697}
-&
-& 0.1233 & \underline{0.1252} & \textbf{0.1282} & \textbf{0.1299} & \textbf{0.1316}
-&
-& 0.1237 & 0.1265 & \textbf{0.1337} & \textbf{0.1413} & \textbf{0.1510} \\
-\midrule
-\multicolumn{18}{@{}l}{\textbf{Setting II: $(0.16,\,1.0)$}} \\
-\addlinespace[2pt]
-GLR
-& \underline{0.1001} & 0.1212 & 0.1361 & 0.1422 & \underline{0.1495}
-&
-& 0.1001 & 0.1021 & 0.1063 & \underline{0.1097} & \underline{0.1125}
-&
-& \underline{0.1001} & 0.1097 & 0.1232 & 0.1320 & \underline{0.1396} \\
-GTV
-& 0.1019 & 0.1202 & 0.1377 & 0.1508 & 0.1615
-&
-& 0.1019 & 0.1041 & 0.1084 & 0.1143 & 0.1179
-&
-& 0.1019 & 0.1083 & 0.1225 & 0.1343 & 0.1470 \\
-GLR+GTV
-& \textbf{0.0991} & \underline{0.1199} & \underline{0.1350} & \underline{0.1419} & 0.1497
-&
-& \textbf{0.0991} & \underline{0.1012} & \underline{0.1059} & 0.1099 & 0.1132
-&
-& \textbf{0.0986} & \underline{0.1082} & \underline{0.1219} & \underline{0.1317} & 0.1404 \\
-Proposed
-& 0.1010 & \textbf{0.1137} & \textbf{0.1261} & \textbf{0.1343} & \textbf{0.1438}
-&
-& \underline{0.0996} & \textbf{0.1010} & \textbf{0.1040} & \textbf{0.1062} & \textbf{0.1081}
-&
-& 0.1010 & \textbf{0.1068} & \textbf{0.1153} & \textbf{0.1250} & \textbf{0.1324} \\
-\midrule
-\multicolumn{18}{@{}l}{\textbf{Setting III: $(0.14,\,0.4)$}} \\
-\addlinespace[2pt]
-GLR
-& 0.0721 & 0.1227 & 0.1524 & \underline{0.1694} & \underline{0.1773}
-&
-& 0.0721 & 0.0917 & 0.1007 & 0.1062 & \underline{0.1103}
-&
-& 0.0721 & 0.0971 & 0.1194 & \underline{0.1422} & \underline{0.1573} \\
-GTV
-& \underline{0.0660} & \underline{0.1109} & 0.1497 & 0.1808 & 0.1863
-&
-& \underline{0.0660} & \underline{0.0831} & \underline{0.0957} & 0.1097 & 0.1200
-&
-& \underline{0.0660} & 0.0882 & \underline{0.1100} & 0.1442 & 0.1665 \\
-GLR+GTV
-& \textbf{0.0620} & 0.1175 & \underline{0.1490} & 0.1698 & 0.1783
-&
-& \textbf{0.0620} & 0.0834 & 0.0969 & \underline{0.1054} & 0.1117
-&
-& \textbf{0.0619} & \underline{0.0881} & 0.1112 & 0.1423 & 0.1605 \\
-Proposed
-& 0.0705 & \textbf{0.0934} & \textbf{0.1126} & \textbf{0.1305} & \textbf{0.1451}
-&
-& 0.0705 & \textbf{0.0816} & \textbf{0.0852} & \textbf{0.0888} & \textbf{0.0907}
-&
-& 0.0705 & \textbf{0.0779} & \textbf{0.0949} & \textbf{0.1084} & \textbf{0.1176} \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
-\begin{figure*}[t]
-\centering
-\subfloat[Spurious edges]{
-\includegraphics[width=0.31\textwidth]{images/performance_vs_balance_parameter_edge_insertion_nrmse_mean.pdf}
-}
-\hfill
-\subfloat[Overestimated weights]{
-\includegraphics[width=0.31\textwidth]{images/performance_vs_balance_parameter_excessive_weights_nrmse_mean.pdf}
-}
-\hfill
-\subfloat[Mixed inaccuracies]{
-\includegraphics[width=0.31\textwidth]{images/performance_vs_balance_parameter_all_inaccuracies_nrmse_mean.pdf}
-}
-\caption{Average NRMSE versus the parameter $\tau$ for the reference graph setting under (a) spurious-edge, (b) overestimated-weight, and (c) mixed inaccuracies.
-Each value is averaged over all tested inaccuracy levels including the no-inaccuracy condition.}
-\label{fig:parameter_sensitivity}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{1pt}
-\subfloat[Spurious edges]{
-\begin{minipage}{0.99\textwidth}
-\centering
-\sbox{\fullpanelbox}{
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_full_true.png}
-}
-\sbox{\targetpanelbox}{
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_target_true.png}
-}
-\begin{tabular}{@{}cccccc@{\hspace{2pt}}c@{}}
-\usebox{\fullpanelbox} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_full_obs.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_full_glr.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_full_gtv.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_full_glr_gtv.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_full_proposal_2.png} &
-\makebox[0.035\textwidth][l]{
-\includegraphics[
-height=\ht\fullpanelbox,
-keepaspectratio
-]{images/colorbar_signal_value.pdf}
-} \\
-\usebox{\targetpanelbox} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_target_obs.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_target_glr.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_target_gtv.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_target_glr_gtv.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_seed9_target_proposal_2.png} &
-\makebox[0.035\textwidth][l]{
-\includegraphics[
-height=\ht\targetpanelbox,
-keepaspectratio
-]{images/colorbar_error_change_seed9.pdf}
-} \\
-\scriptsize\shortstack{Reference\\\phantom{NRMSE = 0.XXXX}} &
-\scriptsize\shortstack{Observed\\\phantom{NRMSE = 0.XXXX}} &
-\scriptsize\shortstack{GLR\\NRMSE = 0.0577} &
-\scriptsize\shortstack{GTV\\NRMSE = 0.0577} &
-\scriptsize\shortstack{GLR+GTV\\NRMSE = 0.0573} &
-\scriptsize\shortstack{Proposed\\NRMSE = \textbf{0.0342}} &
-{}
-\end{tabular}
-\end{minipage}
-}
-\par\vspace{2mm}
-\subfloat[Overestimated weights]{
-\begin{minipage}{0.99\textwidth}
-\centering
-\sbox{\fullpanelbox}{
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_full_true.png}
-}
-\sbox{\targetpanelbox}{
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_target_true.png}
-}
-\begin{tabular}{@{}cccccc@{\hspace{2pt}}c@{}}
-\usebox{\fullpanelbox} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_full_obs.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_full_glr.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_full_gtv.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_full_glr_gtv.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_full_proposal_2.png} &
-\makebox[0.035\textwidth][l]{
-\includegraphics[
-height=\ht\fullpanelbox,
-keepaspectratio
-]{images/colorbar_signal_value.pdf}
-} \\
-\usebox{\targetpanelbox} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_target_obs.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_target_glr.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_target_gtv.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_target_glr_gtv.png} &
-\includegraphics[width=0.15\textwidth]{images/signal_excessive_weights_seed9_target_proposal_2.png} &
-\makebox[0.035\textwidth][l]{
-\includegraphics[
-height=\ht\targetpanelbox,
-keepaspectratio
-]{images/colorbar_error_change_seed9.pdf}
-} \\
-\scriptsize\shortstack{Reference\\\phantom{NRMSE = 0.XXXX}} &
-\scriptsize\shortstack{Observed\\\phantom{NRMSE = 0.XXXX}} &
-\scriptsize\shortstack{GLR\\NRMSE = 0.1294} &
-\scriptsize\shortstack{GTV\\NRMSE = 0.1488} &
-\scriptsize\shortstack{GLR+GTV\\NRMSE = 0.1295} &
-\scriptsize\shortstack{Proposed\\NRMSE = \textbf{0.0654}} &
-{}
-\end{tabular}
-\end{minipage}
-}
-\caption{Qualitative recovery results with a connection radius of $0.14$ and a Gaussian-kernel standard deviation of $0.4$ under (a) spurious-edge inaccuracies with $\beta=2$ and (b) overestimated-weight inaccuracies with $\rho=0.1$.
-Upper rows show the reference, observed, and recovered signals; lower rows focus on nodes incident to the top $10\%$ inaccurate edges.
-Colors in the lower method panels indicate the change in absolute restoration error from NI (blue: improved; red: degraded).}
-\label{fig:synthetic_qualitative}
-\end{figure*}
+\label{subsec:synthetic-experiments}
 
 \subsubsection{Experimental Settings}
 
-To evaluate the proposed regularizer under controlled proxy-graph inaccuracies, we consider three types of synthetic inaccuracies: spurious edges, overestimated weights, and mixed inaccuracies.
-The first two isolate the excessive-penalty failure mode targeted by the proposed regularizer, whereas the mixed setting provides a scenario in which excessive-penalty and information-loss effects coexist.
+In practical applications, relationships between some vertices and their neighbors may be overestimated when constructing a graph from available information, even though their actual relationships are weak.
+To emulate such situations, we first construct a proxy graph and then generate a ground-truth graph by weakening and/or removing edges incident to selected vertices.
+Under this controlled setting, we conduct graph signal inpainting experiments to validate the design rationale of the proposed regularizer.
 
-To examine whether the observed behavior depends strongly on a particular underlying graph construction, we evaluate three graph-construction settings, denoted Settings I--III.
-In each setting, the underlying graph is a random geometric graph \cite{DallChristensen2002} with $256$ nodes whose locations $\{\mathbf{p}_i\}_{i=1}^{256}$ are sampled from the uniform distribution over the unit square $[0,1]^2$.
-The graph topology is determined by a connection radius, and the edge weights are assigned using a Gaussian kernel.
-Settings I--III use the pairs $(0.14,1.0)$, $(0.16,1.0)$, and $(0.14,0.4)$, respectively, where the first and second entries denote the connection radius and Gaussian-kernel standard deviation.
+We generate a random geometric graph \cite{DallChristensen2002} with 256 vertices by sampling their coordinates uniformly from the unit square.
+Two vertices are connected if their Euclidean distance $d_{i,j}$ does not exceed a threshold $r_{\mathrm{g}}$.
+The edge weights are determined using a Gaussian kernel as
+\begin{equation}
+w_{i,j}
+\propto
+\exp\left(-\frac{d_{i,j}^2}{2\sigma_w^2}\right).
+\end{equation}
+To evaluate recovery performance under different graph structures, we consider two graph construction settings:
+Setting I with $(r_{\mathrm{g}},\sigma_w)=(0.14,0.04)$
+and Setting II with $(r_{\mathrm{g}},\sigma_w)=(0.18,0.05)$.
+The vertex coordinates are shared between the two settings and resampled until the graph in Setting I is connected.
 
-For each graph-construction setting, the underlying graph signal is generated as a random linear combination of the lowest-frequency $5\%$ of the graph Fourier components of the corresponding underlying graph.
-The coefficients are independently drawn from a zero-mean Gaussian distribution with standard deviation one, and the resulting signal is normalized to the range $[0,1]$.
-Proxy graphs are then generated by perturbing the topology and edge weights of the corresponding underlying graph.
-The unmodified underlying graph is additionally evaluated as the no-inaccuracy (NI) reference.
+To construct the ground-truth graph, we randomly select $K$ vertices and apply one of the following three operations to their incident edges.
+Let $\omega_{10}$ and $\omega_{50}$ denote the 10th and 50th percentiles of the edge weights of the proxy graph, respectively.
+\begin{itemize}
+    \item \textit{Weakening:}
+    The weight of each incident edge is replaced with
+    $\min(w_{i,j},\omega_{10})$.
 
-The four types of proxy-graph inaccuracies used in the synthetic experiments are generated according to the following rules, where their severity is characterized by the affected-edge fraction $\rho$ and the weight-modification factor $\beta$.
-Let $\mathcal{E}^{\ast}$ be the edge set of the underlying graph and let $w_{\max}$ and $w_{\min}$ denote its maximum and minimum edge weights, respectively.
-Spurious-edge inaccuracies are generated by randomly selecting $\rho|\mathcal{E}^{\ast}|$ node pairs that are not connected in the underlying graph and assigning each inserted edge the weight $\beta w_{\max}$.
-Missing-edge inaccuracies are generated by removing $\rho|\mathcal{E}^{\ast}|$ existing edges in descending order of their underlying weights.
-Overestimated-weight inaccuracies are generated by replacing the smallest selected $\rho|\mathcal{E}^{\ast}|$ edge weights with $\beta w_{\max}$, whereas underestimated-weight inaccuracies are generated by replacing the largest selected $\rho|\mathcal{E}^{\ast}|$ edge weights with $w_{\min}/\beta$.
-For the mixed-inaccuracy setting, the spurious- and missing-edge inaccuracies are introduced first, followed by the overestimated- and underestimated-weight inaccuracies on distinct remaining edges to avoid overlap among the affected edges.
-The same affected-edge fraction $\rho$ is applied separately to all four inaccuracy types in the mixed setting.
-The parameter values evaluated in the three inaccuracy experiments are summarized in Table~\ref{tab:synthetic_settings}.
+    \item \textit{Deletion:}
+    Incident edges whose weights are greater than or equal to $\omega_{50}$ are processed in descending order of their weights.
+    Each edge is removed if its removal preserves graph connectivity.
 
-Following the common parameter-selection protocol in Section~V-A, the reported results for each synthetic inaccuracy experiment correspond to a single common value of $\tau$ selected over all tested inaccuracy levels, rather than to values separately optimized for individual levels.
+    \item \textit{Mixed:}
+    Deletion is applied first, followed by Weakening of the remaining incident edges.
+\end{itemize}
+These operations are referred to as Scenarios A, B, and C, respectively.
+We consider $K\in\{0,5,13,26\}$, where the sets of selected vertices are nested with respect to $K$.
+In particular, $K=0$ corresponds to the case where the proxy and ground-truth graphs coincide.
+These scenarios emulate graph inaccuracies involving overestimated edge weights and/or spurious edges in the proxy graph.
 
-\subsubsection{Results}
+To generate signals that are smooth over the ground-truth graph, we sample a zero-mean Gaussian free field and normalize it as
+\begin{equation}
+\mathbf{g}
+\sim
+\mathcal{N}(\mathbf{0},\mathbf{L}_{\mathrm{true}}^\dagger),
+\qquad
+\mathbf{u}^{\star}
+=
+\frac{\mathbf{g}}{\|\mathbf{g}\|_2},
+\end{equation}
+where $\mathbf{L}_{\mathrm{true}}^\dagger$ denotes the pseudoinverse of the ground-truth graph Laplacian.
+We randomly select 102 of the 256 vertices and observe their signal values corrupted by additive Gaussian noise with a standard deviation of $\sigma=0.005$.
+The box constraint in the recovery problem is set to $[-1,1]^{256}$.
 
-Table~\ref{tab:synthetic_nrmse} summarizes the average NRMSEs under the three types of proxy-graph inaccuracies for the three graph-construction settings.
-We first examine the spurious-edge and overestimated-weight experiments, which directly correspond to the excessive-penalty failure mode discussed in Section~III-A.
+We compare the proposed regularizer with GLR, SR-GTV, and GLR+SR-GTV, as discussed in Subsection~III-C.
+All these methods use the same proxy graph, observations, and constraints, allowing us to focus on the effect of the regularization design.
+We also report the results of GLR using the ground-truth graph, referred to as True-GLR, as an oracle reference.
 
-For spurious-edge inaccuracies, the recovery performance of all methods generally degrades as the affected-edge fraction $\rho$ increases.
-However, the NRMSE of the proposed method increases more gradually than those of the comparison methods across all three graph-construction settings.
-Although GTV or GLR+GTV can achieve lower NRMSE under the NI condition, the proposed method achieves the lowest NRMSE at every nonzero tested spurious-edge fraction in all three graph-construction settings.
 
-A similar trend is observed for overestimated weights.
-As $\beta$ increases, thereby strengthening the weight overestimation while keeping the affected-edge fraction fixed, the relative advantage of the proposed method becomes more pronounced.
-In particular, the proposed method achieves the lowest NRMSE at the larger tested values of $\beta$ in all three graph-construction settings.
+\subsubsection{Parameter Calibration}
 
-The common behavior of these two experiments is important because the inaccuracies modify different aspects of the proxy graph.
-Spurious edges alter the graph topology, whereas overestimated weights preserve the topology and modify the strengths of existing graph relations.
-The observed trend is therefore consistent with the mechanism developed in Section~III-B: the proposed regularizer limits the influence of excessively large proxy-weighted edge differences according to their magnitudes, rather than relying on a particular type of graph perturbation.
+Our objective is to improve recovery performance when the graph is inaccurate while preserving, as much as possible, the recovery performance of GLR when the graph is accurate.
+Accordingly, we calibrate the balancing parameters of GLR+SR-GTV and the proposed method by considering both aspects.
 
-We next examine the mixed-inaccuracy experiment, in which excessive-penalty and information-loss effects coexist.
-As the common affected-edge fraction $\rho$ increases, the NRMSE of the proposed method again increases more gradually than those of the comparison methods across the three graph-construction settings.
-The proposed method achieves the lowest NRMSE at the larger tested fractions in every setting.
-These results show that the benefit of magnitude-adaptive regularization is retained even when the two failure modes occur simultaneously.
-The proposed method does not restore graph information removed by missing edges or weakened by underestimated weights.
-Nevertheless, limiting excessive penalties due to spurious edges and overestimated weights remains beneficial when such information-loss effects coexist.
+Let $\vartheta$ denote the balancing parameter of a method $M$.
+We define the gain as the average reduction in NRMSE relative to GLR under inaccurate graphs, and the loss as the increase in NRMSE relative to GLR under accurate graphs:
+\begin{align}
+\mathrm{Gain}_M(\vartheta)
+&=
+\frac{1}{9}
+\sum_{s\in\{\mathrm{A},\mathrm{B},\mathrm{C}\}}
+\sum_{K\in\{5,13,26\}}
+\nonumber\\
+&\quad\times
+\left(
+\overline{E}_{\mathrm{GLR}}^{s,K}
+-
+\overline{E}_{M,\vartheta}^{s,K}
+\right),\\
+\mathrm{Loss}_M(\vartheta)
+&=
+\overline{E}_{M,\vartheta}^{K=0}
+-
+\overline{E}_{\mathrm{GLR}}^{K=0},
+\end{align}
+where $\overline{E}$ denotes the mean NRMSE over the calibration cases under the corresponding condition.
+We select the parameter that maximizes the following score among the tested candidates:
+\begin{equation}
+S_M(\vartheta)
+=
+\mathrm{Gain}_M(\vartheta)
+-
+\mathrm{Loss}_M(\vartheta).
+\label{eq:gain-loss-score}
+\end{equation}
 
-It is also worth noting that GTV and GLR+GTV can achieve lower NRMSE than GLR and the proposed method when the proxy graph is accurate or the introduced inaccuracies are mild.
-This behavior should be distinguished from robustness to proxy-graph inaccuracies because, as discussed in Section~III-C, GTV promotes sparse graph differences through its $\ell_1$-type evaluation and therefore imposes a signal prior different from the quadratic graph smoothness targeted by GLR and the proposed regularizer.
-As the excessive-penalty and mixed inaccuracies become more severe, GTV and GLR+GTV exhibit greater performance degradation than the proposed method.
-In particular, the mixed-inaccuracy experiment shows that the relative performance ordering can change even when the affected-edge fraction for each inaccuracy type is below $10\%$.
-These results illustrate the practical importance of limiting sensitivity to excessive penalties when the graph used for recovery is only an imperfect proxy for the underlying graph-smoothness structure.
+For calibration, we generate 27 cases for each experimental condition, consisting of three graph realizations, three signals per graph, and three observations per signal.
+The parameter search starts with a logarithmically spaced grid consisting of
+$\{0.01,0.1,1,10,100\}$.
+The search range is extended by up to two orders of magnitude when necessary, followed by a refined search over eight interior points obtained by dividing a promising interval into nine equal subintervals.
+Calibration is performed separately for each method and graph construction setting, with a common parameter shared across all scenarios and values of $K$.
 
-Figure~1 shows the NRMSE aggregated over the tested inaccuracy levels as a function of $\tau$ for the reference graph setting.
-Across the three inaccuracy experiments, the proposed method exhibits a qualitatively similar dependence on $\tau$, achieving lower NRMSEs in the smaller-$\tau$ range and approaching the performance of GLR as $\tau$ increases.
-This consistent behavior complements the quantitative results in Table~II by showing the sensitivity of the recovery performance to $\tau$ rather than only the performance at the selected common value.
+\begin{figure*}[!t]
+    \centering
 
-Figure~\ref{fig:synthetic_qualitative} further shows representative recovery results under spurious-edge and overestimated-weight inaccuracies.
-In both examples, the proposed method yields the lowest NRMSE among the compared methods and reduces the restoration errors around nodes affected by the introduced inaccuracies.
+    \captionsetup[subfloat]{
+        justification=centering,
+        singlelinecheck=false,
+        format=plain
+    }
+
+   \subfloat[GLR+SR-GTV ($\lambda$)]{%
+    \includegraphics[width=0.48\linewidth]
+        {mix_gain_loss.pdf}%
+    \label{fig:calibration_mix}%
+}%
+\hspace{0.02\linewidth}%
+\subfloat[Proposed ($c$)]{%
+    \includegraphics[width=0.48\linewidth]
+        {ic_q75_gain_loss.pdf}%
+    \label{fig:calibration_proposed}%
+}%
+    \par
+
+    \caption{
+        Gain--loss curves as functions of the regularization
+        parameters in the calibration phase of the synthetic
+        experiments.
+        The horizontal dashed lines represent the GLR baseline,
+        and the star markers indicate the parameter values
+        selected during calibration and fixed for the
+        subsequent evaluation.
+    }
+    \label{fig:synthetic_calibration}
+\end{figure*}
+
+Fig.~\ref{fig:synthetic_calibration} shows the calibration scores of GLR+SR-GTV and the proposed method as functions of their respective balancing parameters.
+For GLR+SR-GTV, improvements in recovery performance under inaccurate graphs tend to be accompanied by performance losses under accurate graphs, resulting in limited improvements in the calibration score.
+In contrast, the proposed method achieves a higher maximum calibration score than GLR+SR-GTV in both graph construction settings among the tested parameter candidates.
+These results suggest that selectively modifying the quadratic penalty itself, rather than adding another penalty to it, is effective in balancing the preservation of GLR's recovery performance and robustness against graph inaccuracies.
+
+In the subsequent evaluation, we use
+$\lambda=0.006$ and $c=1$ for Setting I,
+and $\lambda=0.03$ and $c=2$ for Setting II,
+as determined through calibration.
+
+
+\subsubsection{Recovery Results}
+
+For each experimental condition, we evaluate recovery performance using 125 cases, consisting of five graph realizations, five signals per graph, and five observations per signal, generated independently of the calibration cases.
+
+\begin{table*}[t]
+\centering
+\caption{Average NRMSEs in synthetic graph-signal inpainting under proxy-graph inaccuracies for two graph-construction settings.
+$K=0$ denotes no inaccuracy, and $K$ is the number of affected center nodes.
+The best and second-best values among the proxy-graph methods are shown in bold and underlined, respectively.
+True-GLR uses the ground-truth graph and is excluded from the ranking. The balancing parameters are calibrated jointly
+across Scenarios A, B, and C.}
+\label{tab:synthetic_nrmse}
+\footnotesize
+\begingroup
+\renewcommand{\arraystretch}{1.30}
+\begin{tabularx}{0.99\textwidth}{
+@{}c@{\hspace{5pt}}l
+*{4}{Y}
+@{}p{\dimexpr 2\tabcolsep + 6pt\relax}@{}
+*{4}{Y}
+@{}p{\dimexpr 2\tabcolsep + 6pt\relax}@{}
+*{4}{Y}
+@{}
+}
+\toprule
+& & \multicolumn{4}{c}{\textbf{A: Weakening}}
+& & \multicolumn{4}{c}{\textbf{B: Deletion}}
+& & \multicolumn{4}{c}{\textbf{C: Mixed}} \\
+\cmidrule(lr){3-6}
+\cmidrule(lr){8-11}
+\cmidrule(lr){13-16}
+& $K$ & 0 & 5 & 13 & 26 & & 0 & 5 & 13 & 26 & & 0 & 5 & 13 & 26 \\
+\midrule
+\multirow{5}{*}{\rotatebox[origin=c]{90}{\textbf{Setting I}}} & True-GLR & 0.4588 & 0.4967 & 0.5395 & 0.5751 & & 0.4588 & 0.4861 & 0.5226 & 0.5515 & & 0.4588 & 0.5301 & 0.6016 & 0.6384 \\
+& GLR & \textbf{0.4588} & 0.5222 & 0.5780 & 0.6267 & & \textbf{0.4588} & 0.5137 & 0.5582 & 0.6013 & & \textbf{0.4588} & 0.5831 & 0.6712 & 0.7222 \\
+& SR-GTV & 0.4918 & 0.5348 & \underline{0.5741} & \underline{0.6052} & & 0.4918 & 0.5262 & 0.5574 & \underline{0.5834} & & 0.4918 & \underline{0.5701} & \underline{0.6295} & \underline{0.6616} \\
+& GLR+SR-GTV & \underline{0.4595} & \underline{0.5215} & 0.5762 & 0.6235 & & \underline{0.4595} & \underline{0.5133} & \underline{0.5569} & 0.5985 & & \underline{0.4595} & 0.5813 & 0.6678 & 0.7172 \\
+& Proposed & 0.4644 & \textbf{0.5116} & \textbf{0.5557} & \textbf{0.5940} & & 0.4644 & \textbf{0.5019} & \textbf{0.5378} & \textbf{0.5711} & & 0.4644 & \textbf{0.5509} & \textbf{0.6174} & \textbf{0.6580} \\
+\addlinespace[2pt]
+\midrule
+\multirow{5}{*}{\rotatebox[origin=c]{90}{\textbf{Setting II}}} & True-GLR & 0.5325 & 0.5880 & 0.6370 & 0.6703 & & 0.5325 & 0.5666 & 0.6058 & 0.6357 & & 0.5325 & 0.6237 & 0.6838 & 0.7109 \\
+& GLR & \textbf{0.5325} & 0.6232 & 0.6811 & 0.7237 & & \textbf{0.5325} & 0.5934 & 0.6426 & 0.6817 & & \textbf{0.5325} & 0.6821 & 0.7505 & 0.7837 \\
+& SR-GTV & 0.5737 & \underline{0.6197} & \underline{0.6584} & \underline{0.6858} & & 0.5737 & 0.6042 & \underline{0.6343} & \underline{0.6591} & & 0.5737 & \underline{0.6490} & \underline{0.6977} & \textbf{0.7200} \\
+& GLR+SR-GTV & 0.5395 & 0.6202 & 0.6710 & 0.7074 & & 0.5395 & \underline{0.5930} & 0.6363 & 0.6700 & & 0.5395 & 0.6739 & 0.7338 & 0.7604 \\
+& Proposed & \underline{0.5344} & \textbf{0.5932} & \textbf{0.6436} & \textbf{0.6816} & & \underline{0.5344} & \textbf{0.5746} & \textbf{0.6151} & \textbf{0.6503} & & \underline{0.5344} & \textbf{0.6290} & \textbf{0.6902} & \underline{0.7213} \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table*}
+
+Table~\ref{tab:synthetic_nrmse} presents the mean NRMSE for each experimental condition.
+The best and second-best results among the methods using the proxy graph are indicated in bold and underlined, respectively.
+
+When the graph is accurate ($K=0$), SR-GTV exhibits a considerable performance loss compared with GLR.
+In contrast, the proposed method limits the relative increase in NRMSE compared with GLR to approximately 1.24\% and 0.35\% in Settings I and II, respectively.
+These results indicate that the proposed method largely preserves the recovery performance of GLR under accurate graphs.
+
+When the graph is inaccurate ($K>0$), the proposed method achieves a lower mean NRMSE than GLR in all 18 conditions and provides the best performance among the methods using the proxy graph in 17 of these conditions.
+Moreover, the reduction in NRMSE relative to GLR, averaged over the three scenarios, increases with $K$ in both graph construction settings.
+
+Although GLR+SR-GTV also improves recovery performance compared with GLR under inaccurate graphs, the proposed method achieves greater improvements.
+Thus, the favorable balance between performance preservation and improvement observed during calibration is also maintained on the independent evaluation data.
+
+\begin{figure*}[t]
+    \centering
+
+    \captionsetup[subfloat]{
+    justification=centering,
+    singlelinecheck=false,
+    format=plain}
+
+    \setlength{\qualheight}{0.153\linewidth}
+    \setlength{\qualwidth}
+        {\dimexpr\qualheight*136/142\relax}
+    \setlength{\qualbarwidth}
+        {\dimexpr\qualheight*65/142\relax}
+
+    % Reference
+    \qualpanel
+        {setting_i_true.pdf}
+        {setting_i_true_focus.pdf}
+        {Reference}
+        {fig:si_ref}%
+    \hfill%
+    % Observed
+    \qualpanel
+        {setting_i_observed.pdf}
+        {setting_i_observed_focus.pdf}
+        {Observed}
+        {fig:si_obs}%
+    \hfill%
+    % GLR
+    \qualpanel
+        {setting_i_glr_signal.pdf}
+        {setting_i_glr_diff.pdf}
+        {GLR\\NRMSE = 0.6509}
+        {fig:si_glr}%
+    \hfill%
+    % SR-GTV
+    \qualpanel
+        {setting_i_srgtv_signal.pdf}
+        {setting_i_srgtv_diff.pdf}
+        {SR-GTV\\NRMSE = 0.6645}
+        {fig:si_srgtv}%
+    \hfill%
+    % GLR+SR-GTV
+    \qualpanel
+        {setting_i_mix_signal.pdf}
+        {setting_i_mix_diff.pdf}
+        {GLR+SR-GTV\\NRMSE = 0.6509}
+        {fig:si_mix}%
+    \hfill%
+    % Proposed
+    \qualpanel
+        {setting_i_proposed_signal.pdf}
+        {setting_i_proposed_diff.pdf}
+        {Proposed\\NRMSE = 0.6257}
+        {fig:si_prop}%
+    \hfill%
+    % Colorbars
+    \begin{minipage}[t]{\qualbarwidth}
+        \vspace{0pt}%
+        \centering
+        \qualpair
+            {setting_i_bar_signal.pdf}
+            {setting_i_bar_diff.pdf}
+    \end{minipage}%
+    \par
+
+    \caption{
+        Qualitative results for synthetic graph signal inpainting
+        in Setting I.
+        The upper row shows the reference, observed, and recovered
+        signals over the entire graph.
+        The lower row highlights selected nodes in the reference
+        and observed signals and shows the corresponding
+        difference maps for the recovery methods.}
+    \label{fig:synthetic_setting_i}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+
+    % Subcaption alignment
+    \captionsetup[subfloat]{
+        justification=centering,
+        singlelinecheck=false,
+        format=plain
+    }
+
+    \setlength{\qualheight}{0.153\linewidth}
+    \setlength{\qualwidth}
+        {\dimexpr\qualheight*136/142\relax}
+    \setlength{\qualbarwidth}
+        {\dimexpr\qualheight*65/142\relax}
+
+    % Reference
+    \qualpanel
+        {setting_ii_true.pdf}
+        {setting_ii_true_focus.pdf}
+        {Reference}
+        {fig:sii_ref}%
+    \hfill%
+    % Observed
+    \qualpanel
+        {setting_ii_observed.pdf}
+        {setting_ii_observed_focus.pdf}
+        {Observed}
+        {fig:sii_obs}%
+    \hfill%
+    % GLR
+    \qualpanel
+        {setting_ii_glr_signal.pdf}
+        {setting_ii_glr_diff.pdf}
+        {GLR\\NRMSE = 0.7529}
+        {fig:sii_glr}%
+    \hfill%
+    % SR-GTV
+    \qualpanel
+        {setting_ii_srgtv_signal.pdf}
+        {setting_ii_srgtv_diff.pdf}
+        {SR-GTV\\NRMSE = 0.7231}
+        {fig:sii_srgtv}%
+    \hfill%
+    % GLR+SR-GTV
+    \qualpanel
+        {setting_ii_mix_signal.pdf}
+        {setting_ii_mix_diff.pdf}
+        {GLR+SR-GTV\\NRMSE = 0.7399}
+        {fig:sii_mix}%
+    \hfill%
+    % Proposed
+    \qualpanel
+        {setting_ii_proposed_signal.pdf}
+        {setting_ii_proposed_diff.pdf}
+        {Proposed\\NRMSE = 0.7211}
+        {fig:sii_prop}%
+    \hfill%
+    % Colorbars
+    \begin{minipage}[t]{\qualbarwidth}
+        \vspace{0pt}%
+        \centering
+        \qualpair
+            {setting_ii_bar_signal.pdf}
+            {setting_ii_bar_diff.pdf}
+    \end{minipage}%
+    \par
+
+    \caption{
+        Qualitative results for synthetic graph signal inpainting
+        in Setting II.
+        The upper row shows the reference, observed, and recovered
+        signals over the entire graph.
+        The lower row highlights selected nodes in the reference
+        and observed signals and shows the corresponding
+        difference maps for the recovery methods.}
+    \label{fig:synthetic_setting_ii}
+\end{figure*}
+
+Figs.~\ref{fig:synthetic_setting_i} and~\ref{fig:synthetic_setting_ii} show representative recovery results for Settings I and II, respectively, under Scenario C with $K=13$.
+For each setting, we select the evaluation case whose reduction in NRMSE achieved by the proposed method relative to GLR is closest to the median reduction.
+
+The upper panels show the reference, observed, and recovered signals, whereas the lower panels focus on vertices exhibiting large differences in absolute recovery errors among the compared methods.
+Let $e_i^{(M)}=|\hat{u}_i^{(M)}-u_i^\star|$ denote the absolute recovery error of method $M$ at vertex $i$.
+The lower panels visualize
+\begin{equation}
+e_i^{(\mathrm{GLR})}-e_i^{(M)},
+\end{equation}
+where positive and negative values indicate local improvements and degradations relative to GLR, respectively.
+
+% Add a discussion of the qualitative results based on
+% the recovered signals and the error-difference maps.
+
+Overall, these experimental results demonstrate that the proposed regularizer can improve recovery performance under inaccurate graphs while largely preserving the recovery performance of GLR under accurate graphs, supporting the design rationale presented in Section~III.
 
 
 \subsection{Experiments on Real-World Data}
 
-\begin{table*}[t]
-\centering
-\caption{Annual-average NRMSEs for minimum-temperature and station-pressure signals under four spatial proxy-graph constructions $(k,\eta)$.
-Values in parentheses are signed differences from GLR.
-The best and second-best NRMSEs in each column are shown in bold and underlined, respectively.}
-\label{tab:real_world_results}
-\footnotesize
-\setlength{\tabcolsep}{2pt}
-\begin{tabularx}{0.98\textwidth}{@{}l*{8}{Y}@{}}
-\toprule
-& \multicolumn{4}{c}{Minimum temperature} & \multicolumn{4}{c}{Station pressure} \\
-\cmidrule(lr){2-5}\cmidrule(lr){6-9}
-Method & $(4,1)$ & $(4,2)$ & $(8,1)$ & $(8,2)$ & $(4,1)$ & $(4,2)$ & $(8,1)$ & $(8,2)$ \\
-\midrule
-GLR
-& \shortstack{\textbf{0.2643}}
-& \shortstack{\underline{0.2610}}
-& \shortstack{\underline{0.2547}}
-& \shortstack{\underline{0.2504}}
-& \shortstack{0.2019}
-& \shortstack{0.2000}
-& \shortstack{0.1953}
-& \shortstack{0.1926} \\
-\addlinespace[3pt]
-GTV
-& \shortstack{0.2758\\{\scriptsize $(+0.0115)$}}
-& \shortstack{0.2701\\{\scriptsize $(+0.0090)$}}
-& \shortstack{0.2614\\{\scriptsize $(+0.0067)$}}
-& \shortstack{0.2539\\{\scriptsize $(+0.0036)$}}
-& \shortstack{0.2078\\{\scriptsize $(+0.0059)$}}
-& \shortstack{0.2036\\{\scriptsize $(+0.0035)$}}
-& \shortstack{0.1972\\{\scriptsize $(+0.0019)$}}
-& \shortstack{0.1921\\{\scriptsize $(-0.0004)$}} \\
-\addlinespace[3pt]
-GLR+GTV
-& \shortstack{0.2646\\{\scriptsize $(+0.0003)$}}
-& \shortstack{\textbf{0.2609}\\{\scriptsize $(-0.0002)$}}
-& \shortstack{\textbf{0.2545}\\{\scriptsize $(-0.0002)$}}
-& \shortstack{\textbf{0.2498}\\{\scriptsize $(-0.0005)$}}
-& \shortstack{\underline{0.2013}\\{\scriptsize $(-0.0006)$}}
-& \shortstack{\underline{0.1987}\\{\scriptsize $(-0.0013)$}}
-& \shortstack{\underline{0.1938}\\{\scriptsize $(-0.0015)$}}
-& \shortstack{\underline{0.1904}\\{\scriptsize $(-0.0021)$}} \\
-\addlinespace[3pt]
-Proposed
-& \shortstack{\underline{0.2645}\\{\scriptsize $(+0.0002)$}}
-& \shortstack{\underline{0.2610}\\{\scriptsize $(0.0000)$}}
-& \shortstack{0.2549\\{\scriptsize $(+0.0002)$}}
-& \shortstack{\underline{0.2504}\\{\scriptsize $(0.0000)$}}
-& \shortstack{\textbf{0.1990}\\{\scriptsize $(-0.0029)$}}
-& \shortstack{\textbf{0.1974}\\{\scriptsize $(-0.0026)$}}
-& \shortstack{\textbf{0.1913}\\{\scriptsize $(-0.0040)$}}
-& \shortstack{\textbf{0.1890}\\{\scriptsize $(-0.0036)$}} \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
-\begin{figure*}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{1pt}
-\sbox{\fullpanelbox}{
-\includegraphics[width=0.15\textwidth]{images/conus_square_signal_1_true.pdf}
-}
-\sbox{\targetpanelbox}{
-\includegraphics[width=0.15\textwidth]{images/pairwise_top10pct_error_1_true_signal.pdf}
-}
-\begin{tabular}{@{}cccccc@{\hspace{2pt}}c@{}}
-\usebox{\fullpanelbox} &
-\includegraphics[width=0.15\textwidth]{images/conus_square_signal_2_observed.pdf} &
-\includegraphics[width=0.15\textwidth]{images/conus_square_signal_3_glr.pdf} &
-\includegraphics[width=0.15\textwidth]{images/conus_square_signal_4_gtv.pdf} &
-\includegraphics[width=0.15\textwidth]{images/conus_square_signal_5_glr_gtv.pdf} &
-\includegraphics[width=0.15\textwidth]{images/conus_square_signal_6_proposal2.pdf} &
-\makebox[0.035\textwidth][l]{
-\includegraphics[
-height=\ht\fullpanelbox,
-keepaspectratio
-]{images/colorbar_astp_signal_value.pdf}
-} \\[-0.5mm]
-\usebox{\targetpanelbox} &
-\includegraphics[width=0.15\textwidth]{images/pairwise_top10pct_error_2_observed_signal.pdf} &
-\includegraphics[width=0.15\textwidth]{images/pairwise_top10pct_error_3_glr.pdf} &
-\includegraphics[width=0.15\textwidth]{images/pairwise_top10pct_error_4_gtv.pdf} &
-\includegraphics[width=0.15\textwidth]{images/pairwise_top10pct_error_5_glr_gtv.pdf} &
-\includegraphics[width=0.15\textwidth]{images/pairwise_top10pct_error_6_proposal2.pdf} &
-\makebox[0.035\textwidth][l]{
-\includegraphics[
-height=\ht\targetpanelbox,
-keepaspectratio
-]{images/colorbar_astp_error.pdf}
-} \\[-0.5mm]
-\scriptsize\shortstack{True signal\\\phantom{NRMSE = 0.XXXX}} &
-\scriptsize\shortstack{Observed signal\\\phantom{NRMSE = 0.XXXX}} &
-\scriptsize\shortstack{GLR\\NRMSE = 0.1948} &
-\scriptsize\shortstack{GTV\\NRMSE = 0.1865} &
-\scriptsize\shortstack{GLR+GTV\\NRMSE = 0.1895} &
-\scriptsize\shortstack{Proposed\\NRMSE = \textbf{0.1772}} &
-{}
-\end{tabular}
-\caption{Qualitative station-pressure recovery for a representative daily signal.
-The upper row shows the reference, observed, and recovered signals, while the lower row shows the absolute restoration errors at the selected nodes.
-Gray nodes and edges indicate the surrounding proxy-graph structure.}
-\label{fig:real_world_qualitative}
-\end{figure*}
-
-We conduct real-world experiments using meteorological observations from the Global Historical Climatology Network Daily (GHCN-Daily) dataset \cite{Menne2012GHCNDaily} provided by the National Oceanic and Atmospheric Administration (NOAA).
-Meteorological observations collected at spatially distributed stations constitute a representative application of graph signal processing, where a graph can naturally be constructed from geographical relationships among the stations.
-In practice, however, determining graph-construction parameters that appropriately represent the variation of a target meteorological signal is nontrivial, and a graph constructed solely from geographical proximity does not necessarily capture all factors governing the signal variation.
-Moreover, the appropriate spatial relationships can vary across meteorological variables and daily signals.
-Consequently, mismatch between the constructed spatial proxy graph and the underlying signal structure can naturally arise even without artificially perturbing the graph.
-We use this setting to evaluate the practical effectiveness of the proposed regularizer when graph signal recovery relies on such naturally imperfect spatial proxy graphs.
-
 \subsubsection{Experimental Settings}
 
-We consider daily minimum temperature and station pressure measurements recorded at weather stations in the United States during 2017.
-These two meteorological variables are selected as representative spatial signals whose variation cannot necessarily be explained solely by horizontal geographical proximity.
-In particular, station pressure can be affected by station elevation as well as horizontal location, making a graph constructed only from inter-station distance a natural example of a potentially imperfect proxy for its variation structure.
-For each meteorological variable, the measurements on each day are treated as an underlying graph signal.
-Stations without an available measurement for the corresponding variable and day are excluded before graph construction, and 256 stations are randomly selected from the remaining candidates for each daily signal.
-The only exception is the station-pressure signal on February 28, 2017, for which only 214 stations with valid measurements are available, resulting in a 214-node graph.
-Because the set of available stations can vary across variables and days, the node set and spatial proxy graph are constructed independently for each daily signal.
-The same graph-construction procedure is then applied consistently to all daily signals.
+Meteorological observations collected at spatially distributed stations constitute a natural application of graph signal processing.
+However, the extent to which a graph constructed from geographical proximity represents the underlying signal variation may differ across meteorological variables.
+We conduct denoising experiments to assess the practical effectiveness of the proposed regularizer in such settings.
 
-For each daily signal, we construct the spatial proxy graph from the geographic locations of the selected stations using a $k$-nearest-neighbor (k-NN) rule, in which each station is connected to its $k$ geographically nearest stations.
-We consider $k\in\{4,8\}$ to examine different levels of graph connectivity.
-For each connected station pair $(i,j)$, the edge weight is assigned using the Gaussian kernel
-$w_{i,j}=\exp(-d_{i,j}^{2}/(2(\eta\bar d)^{2}))$,
-where $d_{i,j}$ denotes the geographic distance between the two stations and $\eta\in\{1,2\}$ is the kernel-scale parameter.
-The reference distance $\bar d$ is defined as the median of all distances from each station to its first through eighth nearest neighbors.
-The four combinations of $k$ and $\eta$ are evaluated as different plausible constructions of the spatial proxy graph, without assuming that any particular construction exactly represents the underlying graph-smoothness structure.
+We use daily precipitation (PRCP) and daily minimum temperature (TMIN) records in Colorado, USA, in 2017 from the Global Historical Climatology Network Daily (GHCN-Daily) dataset \cite{Menne2012GHCNDaily} provided by the National Oceanic and Atmospheric Administration (NOAA).
+We use a common set of 224 stations with valid measurements of both variables on all 24 days used for calibration and evaluation.
+The reference signals are expressed in their original physical units, millimeters for PRCP and degrees Celsius for TMIN.
 
-The observation, graph-weight normalization, optimization, and evaluation settings are otherwise the same as those described in Section~V-A.
-Following the common parameter-selection protocol in Section~V-A, for each meteorological variable, the aggregation used to select $\tau$ is performed over all daily signals, all four graph-construction settings, and all observation trials.
+We construct an undirected spatial proxy graph by connecting two stations if either is among the $k$ nearest neighbors of the other, based on the Haversine distance.
+We consider $k\in\{6,12\}$ and use either uniform edge weights or Gaussian edge weights given by
+\begin{equation}
+w_{i,j}\propto
+\exp\left(-\frac{d_{i,j}^{2}}{2(\eta r_{\mathrm{conn}})^2}\right),
+\end{equation}
+where $d_{i,j}$ is the Haversine distance between stations $i$ and $j$, $r_{\mathrm{conn}}$ is the length of the longest edge in the minimum spanning tree of the complete distance graph, and $\eta\in\{0.50,0.30\}$ controls the kernel width.
+These six graph-construction settings allow us to evaluate recovery performance across different spatial proxy graphs.
 
-\subsubsection{Results}
+We generate noisy observations by adding independent Gaussian noise to the reference signal at every vertex.
+The noise standard deviation is set to
+\begin{equation}
+\sigma =
+\frac{\|\mathbf{u}^{\star}\|_2}
+{\sqrt{|\mathcal{V}|}\,10^{\mathrm{SNR}/20}},
+\end{equation}
+where $\mathrm{SNR}$ denotes the nominal signal-to-noise ratio in decibels.
+We report the results at a nominal SNR of 15~dB.
+The same observations are used across all methods and graph-construction settings.
+For GLR and the proposed method, the box constraint is omitted, and the other recovery settings follow Subsection~\ref{subsec:common-protocol}.
 
-Table~\ref{tab:real_world_results} summarizes the annual-average NRMSEs for the daily minimum-temperature and station-pressure signals under the four spatial proxy-graph constructions.
-For each graph-construction setting, the NRMSE is averaged over all daily signals in 2017 and all observation trials.
+In addition to GLR, we compare the proposed method with three graph signal denoising methods based on different approaches: 
+RED(LR) \cite{kojima2026graph},
+SGWT-SURE \cite{deloynes2021data},
+and GDD \cite{rey2022untrained}.
+% TODO: Insert the verified original-paper citation keys for RED(LR), SGWT-SURE, and GDD.
+RED(LR) employs regularization by denoising (RED) with the Laplacian-regularization-based denoiser $(\mathbf{I}+a\mathbf{L})^{-1}\mathbf{v}$.
+We use the official implementation with ten iterations and calibrate the denoiser parameter $a$ and the RED parameter $\rho$ using 100 trials of the tree-structured Parzen estimator, with each parameter searched on a logarithmic scale over $[10^{-4},10^4]$.
+SGWT-SURE performs denoising using a spectral graph wavelet transform and Stein's unbiased risk estimate (SURE).
+We use the \texttt{gasper} implementation with a Parseval tight frame, $b=2$, coordinatewise James--Stein-type thresholding with exponent $\beta=2$, and level-dependent SURE with the uniform policy and known noise standard deviation.
+GDD (Graph Deep Decoder) recovers signals without a pretrained model by optimizing a decoder for each observation.
+We use the official implementation with node dimensions $(25,50,150,224,224)$, feature dimensions $(50,50,50,50,1)$, mean upsampling with $\gamma=0.5$, and the Adam optimizer with a learning rate of $10^{-3}$.
+The stopping epoch is calibrated within a maximum of 1,000 epochs.
+% TODO: Confirm the original references and implementation details when the supplementary experimental summary is available.
 
-For the minimum-temperature signals, GLR, GLR+GTV, and the proposed method achieve very similar annual-average NRMSEs across all four graph constructions, whereas GTV yields consistently higher NRMSEs.
-The proposed method differs from GLR by at most $0.0002$ in these settings and therefore essentially preserves the recovery performance of GLR for the minimum-temperature signals.
+For each signal type and graph-construction setting, we use the measurements on the first day of each month with three noise realizations per day, yielding 36 calibration cases.
+Since the ground-truth graph is unavailable, the gain--loss criterion used in the synthetic experiments cannot be evaluated in this setting.
+Instead, the parameters of RED(LR), GDD, and the proposed method are selected to minimize the mean NRMSE over the calibration cases.
+For the balancing parameter $c$ of the proposed method, we use the same coarse-to-fine search procedure as in the synthetic experiments.
+The selected parameters are fixed for evaluation on the measurements from the second day of each month with ten noise realizations per day, yielding 120 evaluation cases for each signal type and graph-construction setting.
 
-For the station-pressure signals, the proposed method achieves the lowest annual-average NRMSE among all compared methods for all four combinations of $k$ and $\eta$.
-In particular, its NRMSE remains lower than those of GLR, GTV, and GLR+GTV regardless of the neighborhood size or Gaussian-kernel scale.
-These results indicate that the improvement of the proposed method is not restricted to a particular construction of the spatial proxy graph.
+\subsubsection{Recovery Results}
 
-Unlike the synthetic experiments, these real-world experiments do not provide an underlying correct graph or labels specifying which graph relations are inaccurate.
-We therefore do not attribute the observed performance differences to a particular type of proxy-graph inaccuracy.
-Instead, the results demonstrate the recovery behavior of the compared regularizers when spatial proxy graphs are naturally constructed from geographical relationships under several plausible graph-construction settings.
-In particular, station pressure provides a relevant example in which geographical distance alone may not fully represent the signal variation because factors such as station elevation are not explicitly incorporated into the graph.
-The consistent performance of the proposed method across the different spatial graph constructions therefore complements the controlled synthetic experiments and supports its practical effectiveness when recovery relies on naturally imperfect proxy graphs.
+The spatial variation of TMIN is generally expected to be more gradual than that of PRCP, which can exhibit abrupt local variations.
+Hence, graphs constructed from geographical proximity may represent the signal variation of TMIN more appropriately than that of PRCP, although their accuracy cannot be established directly in the absence of a ground-truth graph.
+% Optional discussion: consider reporting the edge-difference concentration statistics only if their evaluation protocol is formally introduced.
 
-To complement the annual-average NRMSE evaluation, Fig.~\ref{fig:real_world_qualitative} presents a qualitative comparison for a representative daily station-pressure signal.
-The figure shows the underlying signal, the incomplete noisy observations, and the signals recovered by GLR, GTV, GLR+GTV, and the proposed method using the same spatial proxy graph and a common color scale.
-In this example, the proposed method achieves the lowest NRMSE of $0.1772$ among the compared methods, and the lower panels show smaller restoration errors at several of the selected nodes.
-This qualitative comparison illustrates how the differences among the regularizers appear in the recovered spatial signal and complements the aggregate results reported in Table~\ref{tab:real_world_results}.
+Table~\ref{tab:real_data_nrmse} presents the mean NRMSEs for the two meteorological variables under the six spatial proxy-graph constructions.
+
+\begin{table*}[t]
+    \centering
+    \caption{
+        Average NRMSEs in real-world graph-signal denoising
+        at a nominal SNR of 15~dB under six spatial
+        proxy-graph constructions for each signal.
+        Each value is averaged over 120 evaluation cases.
+        U and G$_{\eta}$ denote uniform and Gaussian edge weights,
+        respectively, where $\eta$ controls the Gaussian kernel width.
+        The best and second-best values among the five recovery methods
+        in each column are shown in bold and underlined, respectively,
+        based on unrounded NRMSEs.
+        Noisy denotes the noisy observations and is excluded
+        from the ranking.
+    }
+    \label{tab:real_data_nrmse}
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular*}{\textwidth}
+        {@{\extracolsep{\fill}}l*{12}{c}@{}}
+        \toprule
+        & \multicolumn{6}{c}{\textbf{PRCP (Daily precipitation)}}
+        & \multicolumn{6}{c}{\textbf{TMIN (Daily minimum temperature)}} \\
+        \cmidrule(lr){2-7}
+        \cmidrule(lr){8-13}
+        & \multicolumn{3}{c}{$k=6$}
+        & \multicolumn{3}{c}{$k=12$}
+        & \multicolumn{3}{c}{$k=6$}
+        & \multicolumn{3}{c}{$k=12$} \\
+        \cmidrule(lr){2-4}
+        \cmidrule(lr){5-7}
+        \cmidrule(lr){8-10}
+        \cmidrule(lr){11-13}
+        Method
+        & U & G$_{0.50}$ & G$_{0.30}$
+        & U & G$_{0.50}$ & G$_{0.30}$
+        & U & G$_{0.50}$ & G$_{0.30}$
+        & U & G$_{0.50}$ & G$_{0.30}$ \\
+        \midrule
+        Noisy
+        & 0.1769 & 0.1769 & 0.1769
+        & 0.1769 & 0.1769 & 0.1769
+        & 0.1783 & 0.1783 & 0.1783
+        & 0.1783 & 0.1783 & 0.1783 \\
+        \midrule
+        GLR
+        & 0.2178 & 0.2181 & 0.2187
+        & 0.2183 & 0.2183 & 0.2193
+        & 0.1862 & 0.1863 & 0.1871
+        & 0.1878 & 0.1882 & \underline{0.1885} \\
+        RED(LR)
+        & 0.1736 & 0.1739 & 0.1737
+        & \underline{0.1737} & \underline{0.1736} & 0.1740
+        & \textbf{0.1659} & \textbf{0.1661} & \textbf{0.1659}
+        & \textbf{0.1663} & \textbf{0.1663} & \textbf{0.1672} \\
+        SGWT-SURE
+        & \underline{0.1562} & \underline{0.1580} & \underline{0.1592}
+        & 0.1897 & 0.1809 & \underline{0.1634}
+        & 0.2086 & 0.2023 & 0.1952
+        & 0.4387 & 0.3631 & 0.2589 \\
+        GDD
+        & 0.4450 & 0.5365 & 0.6039
+        & 0.4171 & 0.6056 & 0.5949
+        & 0.2734 & 0.2995 & 0.3374
+        & 0.2767 & 0.3396 & 0.3735 \\
+        Proposed
+        & \textbf{0.1422} & \textbf{0.1463} & \textbf{0.1535}
+        & \textbf{0.1380} & \textbf{0.1457} & \textbf{0.1564}
+        & \underline{0.1844} & \underline{0.1850} & \underline{0.1865}
+        & \underline{0.1856} & \underline{0.1871} & 0.1885 \\
+        \bottomrule
+    \end{tabular*}
+\end{table*}
+
+For TMIN, the proposed method achieves recovery performance comparable to that of GLR across all six graph-construction settings, while RED(LR) achieves the lowest mean NRMSEs.
+Neither GLR nor the proposed method reduces the mean NRMSE relative to the noisy observations in these settings.
+
+For PRCP, GLR yields higher mean NRMSEs than the noisy observations in all six graph-construction settings.
+In contrast, the proposed method reduces the mean NRMSE relative to the noisy observations and achieves the lowest mean NRMSE among the compared recovery methods in all six settings.
+Averaged over the six graph-construction settings, the proposed method achieves a reduction in mean NRMSE of approximately 32.7\% relative to GLR.
+
+Figs.~\ref{fig:real_prcp} and~\ref{fig:real_tmin}
+show representative denoising results for PRCP and TMIN,
+respectively, for the Gaussian-weighted graph with
+$k=6$ and $\eta=0.50$.
+For each signal type, we select the evaluation case
+whose NRMSE reduction achieved by the proposed method
+relative to GLR is closest to the median reduction.
+
+As in the synthetic experiments, the lower panels
+highlight selected vertices and visualize the
+differences in absolute recovery errors relative to GLR.
+For PRCP, the proposed method reduces the recovery errors
+at several of the highlighted vertices and substantially
+improves the NRMSE compared with GLR, although SGWT-SURE
+achieves the lowest NRMSE in this particular case.
+For TMIN, the proposed method exhibits relatively small
+differences in local recovery errors compared with GLR,
+and the two methods yield similar NRMSEs, with RED(LR)
+achieving the lowest NRMSE.
+
+\begin{figure*}[t]
+    \centering
+
+    \captionsetup[subfloat]{
+        justification=centering,
+        singlelinecheck=false,
+        format=plain
+    }
+
+    \setlength{\qualwidth}{0.153\linewidth}
+    \setlength{\qualheight}
+        {\dimexpr\qualwidth*110/136\relax}
+    \setlength{\qualbarwidth}
+        {\dimexpr\qualheight*65/110\relax}
+
+    % Reference
+    \qualpanel
+        {prcp_true.pdf}
+        {prcp_true_focus.pdf}
+        {Reference}
+        {fig:prcp_ref}%
+    \hfill%
+    % GLR
+    \qualpanel
+        {prcp_glr.pdf}
+        {prcp_glr_signed.pdf}
+        {GLR\\NRMSE = 0.2229}
+        {fig:prcp_glr}%
+    \hfill%
+    % RED(LR)
+    \qualpanel
+        {prcp_redlr.pdf}
+        {prcp_redlr_signed.pdf}
+        {RED(LR)\\NRMSE = 0.1698}
+        {fig:prcp_redlr}%
+    \hfill%
+    % SGWT-SURE
+    \qualpanel
+        {prcp_sgwt_sure.pdf}
+        {prcp_sgwt_sure_signed.pdf}
+        {SGWT-SURE\\NRMSE = 0.1503}
+        {fig:prcp_sgwt_sure}%
+    \hfill%
+    % GDD
+    \qualpanel
+        {prcp_gdd.pdf}
+        {prcp_gdd_signed.pdf}
+        {GDD\\NRMSE = 0.4973}
+        {fig:prcp_gdd}%
+    \hfill%
+    % Proposed
+    \qualpanel
+        {prcp_proposed.pdf}
+        {prcp_proposed_signed.pdf}
+        {Proposed\\NRMSE = 0.1584}
+        {fig:prcp_proposed}%
+    \hfill%
+    % Colorbars
+    \begin{minipage}[t]{\qualbarwidth}
+        \vspace{0pt}%
+        \centering
+        \qualpair
+            {prcp_bar_signal.pdf}
+            {prcp_bar_signed.pdf}
+    \end{minipage}%
+    \par
+
+    \caption{
+        Qualitative results for graph signal denoising
+        of daily precipitation (PRCP).
+        The upper row shows the reference and recovered
+        signals over the entire graph.
+        The lower row highlights selected nodes in the
+        reference signal and shows the corresponding
+        differences in absolute recovery errors relative
+        to GLR.
+        The NRMSE of the noisy observations is 0.1698.
+    }
+    \label{fig:real_prcp}
+\end{figure*}
+
+\begin{figure*}[!t]
+    \centering
+
+    \captionsetup[subfloat]{
+        justification=centering,
+        singlelinecheck=false,
+        format=plain
+    }
+
+    \setlength{\qualwidth}{0.153\linewidth}
+    \setlength{\qualheight}
+        {\dimexpr\qualwidth*110/136\relax}
+    \setlength{\qualbarwidth}
+        {\dimexpr\qualheight*65/110\relax}
+
+    % Reference
+    \qualpanel
+        {tmin_true.pdf}
+        {tmin_true_focus.pdf}
+        {Reference}
+        {fig:tmin_ref}%
+    \hfill%
+    % GLR
+    \qualpanel
+        {tmin_glr.pdf}
+        {tmin_glr_signed.pdf}
+        {GLR\\NRMSE = 0.1667}
+        {fig:tmin_glr}%
+    \hfill%
+    % RED(LR)
+    \qualpanel
+        {tmin_redlr.pdf}
+        {tmin_redlr_signed.pdf}
+        {RED(LR)\\NRMSE = 0.1640}
+        {fig:tmin_redlr}%
+    \hfill%
+    % SGWT-SURE
+    \qualpanel
+        {tmin_sgwt_sure.pdf}
+        {tmin_sgwt_sure_signed.pdf}
+        {SGWT-SURE\\NRMSE = 0.1933}
+        {fig:tmin_sgwt_sure}%
+    \hfill%
+    % GDD
+    \qualpanel
+        {tmin_gdd.pdf}
+        {tmin_gdd_signed.pdf}
+        {GDD\\NRMSE = 0.2394}
+        {fig:tmin_gdd}%
+    \hfill%
+    % Proposed
+    \qualpanel
+        {tmin_proposed.pdf}
+        {tmin_proposed_signed.pdf}
+        {Proposed\\NRMSE = 0.1650}
+        {fig:tmin_proposed}%
+    \hfill%
+    % Colorbars
+    \begin{minipage}[t]{\qualbarwidth}
+        \vspace{0pt}%
+        \centering
+        \qualpair
+            {tmin_bar_signal.pdf}
+            {tmin_bar_signed.pdf}
+    \end{minipage}%
+    \par
+
+    \caption{
+        Qualitative results for graph signal denoising
+        of daily minimum temperature (TMIN).
+        The upper row shows the reference and recovered
+        signals over the entire graph.
+        The lower row highlights selected nodes in the
+        reference signal and shows the corresponding
+        differences in absolute recovery errors relative
+        to GLR.
+        The NRMSE of the noisy observations is 0.1887.
+    }
+    \label{fig:real_tmin}
+\end{figure*}

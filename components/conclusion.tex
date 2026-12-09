@@ -1,4 +1,17 @@
-In this paper, we characterized proxy-graph inaccuracies in graph signal recovery through two failure modes, excessive penalties and information loss, and proposed a magnitude-adaptive regularizer derived via infimal convolution and equivalent to a scaled separable Huber penalty to mitigate the former.
-The proposed regularizer retains GLR-like quadratic evaluation for ordinary proxy-weighted edge differences while limiting the influence of excessively large ones through linear growth, and the resulting constrained convex problem can be efficiently solved by the proposed P-PDS-based algorithm.
-Synthetic and real-world experiments supported the effectiveness of the proposed method under controlled and naturally imperfect proxy graphs.
-Developing regularization that can additionally recover graph information lost through missing edges or underestimated weights remains an important direction for future work.
+We proposed an infimal-convolution-based
+magnitude-adaptive regularizer to mitigate the
+effects of graph inaccuracies while preserving
+the original smoothness evaluation of GLR as
+faithfully as possible.
+We characterized its edge-domain perturbation
+sensitivity and established its optimality as a
+minorant of the quadratic penalty under a
+prescribed $\ell_1$-Lipschitz constraint.
+We also developed a P-PDS-based algorithm for
+graph signal recovery with the proposed regularizer.
+Synthetic experiments demonstrated its ability
+to improve recovery performance under inaccurate
+graphs while largely preserving GLR's performance
+under accurate graphs.
+Experiments on real-world meteorological signals
+further supported its practical effectiveness.

@@ -42,8 +42,11 @@ In particular, $r$ can be determined from the standard deviation $\sigma$ of the
 
 The box constraint $\mathbf{u}\in \lbrack \underline{\mu},\overline{\mu} \rbrack^{|\mathcal{V}|}$ enforces the recovered signal to stay within the specified value range, i.e., $\underline{\mu} \leq u_i \leq \overline{\mu}$.
 The upper and lower bounds, $\underline{\mu}$ and $\overline{\mu}$, can be set to the known range of signal values or sufficiently large when such prior knowledge is unavailable.
-Additionally, the box constraint ensures Problem~\eqref{eq:proposed_constrained_problem} is well-posed in the sense that it admits at least one optimal solution, provided that the feasible set is nonempty.
-Specifically, this constraint makes the feasible set $\mathcal{S}:=\lbrack \underline{\mu},\overline{\mu} \rbrack^{|\mathcal{V}|}\cap\boldsymbol{\Phi}^{-1}(B_{\mathbf{v},r})$ compact (closed and bounded), as $\mathcal{S}$ is a closed subset of the compact set $\lbrack \underline{\mu},\overline{\mu} \rbrack^{|\mathcal{V}|}$, which follows from the fact that $\boldsymbol{\Phi}^{-1}(B_{\mathbf{v},r}) = \{\mathbf{z} \mid \boldsymbol{\Phi} \mathbf{z} \in B_{\mathbf{v}, r}\}$ is closed.
+Additionally, the box constraint ensures that
+Problem~\eqref{eq:proposed_constrained_problem} admits at least
+one optimal solution, provided that the feasible
+set is nonempty.
+    Specifically, this constraint makes the feasible set $\mathcal{S}:=\lbrack \underline{\mu},\overline{\mu} \rbrack^{|\mathcal{V}|}\cap\boldsymbol{\Phi}^{-1}(B_{\mathbf{v},r})$ compact (closed and bounded), as $\mathcal{S}$ is a closed subset of the compact set $\lbrack \underline{\mu},\overline{\mu} \rbrack^{|\mathcal{V}|}$, which follows from the fact that $\boldsymbol{\Phi}^{-1}(B_{\mathbf{v},r}) = \{\mathbf{z} \mid \boldsymbol{\Phi} \mathbf{z} \in B_{\mathbf{v}, r}\}$ is closed.
 Thus, the lower semicontinuous objective function $R_\mathrm{IC}$ attains its infimum over the feasible set.
 
 
@@ -240,7 +243,7 @@ $\nu_{2,1}
 =\|\sqrt{\mathbf{W}}\mathbf{D}\|_{\mathrm{op}}
 =\sqrt{\lambda_{\max}(\mathbf{L})}$,
 as shown in the proof of
-Proposition~\ref{prop:mathematical-properties}.
+Proposition~\ref{prop:gradient-smoothness}.
 Applying OVDP2 to these bounds yields
 \begin{equation}
 \begin{aligned}

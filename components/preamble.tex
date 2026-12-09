@@ -22,9 +22,48 @@
 \newtheorem{fact}[proposition]{Fact}
 \newtheorem{corollary}[proposition]{Corollary}
 \newtheorem{remark}{Remark}
+\newtheorem{theorem}{Theorem}           
 
 
 % Optional shorthand commands
 \newcommand{\prox}{\operatorname{prox}}
 \newcommand{\soft}{\operatorname{soft}}
 \newcommand{\clip}{\operatorname{clip}}
+
+\usepackage{graphicx}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\graphicspath{{images/}}
+
+% Dimensions for qualitative evaluation figures
+\newlength{\qualheight}
+\newlength{\qualwidth}
+\newlength{\qualbarwidth}
+
+% Vertically arranged pair of plots
+\newcommand{\qualpair}[2]{%
+    \begin{tabular}[t]{@{}c@{}}%
+        \includegraphics[height=\qualheight]{#1}\\[-1pt]
+        \includegraphics[height=\qualheight]{#2}%
+    \end{tabular}%
+}
+
+% Pair of plots with a shared subcaption
+\newcommand{\qualpanel}[4]{%
+    \begin{minipage}[t]{\qualwidth}%
+        \vspace{0pt}%
+        \centering
+        \subfloat[#3]{\qualpair{#1}{#2}\label{#4}}%
+    \end{minipage}%
+}
+
+% Single-panel plot for real-world experiments
+\newcommand{\realqualpanel}[3]{%
+    \begin{minipage}[t]{\qualwidth}%
+        \vspace{0pt}%
+        \centering
+        \subfloat[#2]{%
+            \includegraphics[width=\qualwidth]{#1}%
+            \label{#3}%
+        }%
+    \end{minipage}%
+}
