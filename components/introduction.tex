@@ -1,64 +1,63 @@
 Graph signal processing (GSP) provides a theoretical framework for analyzing and processing graph signals, i.e., signals whose values are associated with the nodes of a graph \cite{shuman2013emerging,sandryhaila2013discrete,ortega2018graph}.
-As the signal domain is generalized from regular Euclidean domains, such as time axes, image grids, and spatial coordinates, to graph-structured domains, GSP extends classical signal processing concepts, including Fourier analysis, frequency, filtering, sampling, and smoothness, to their graph-induced counterparts \cite{sandryhaila2014frequency,isufi2024graphfilters,tanaka2020sampling}.
-From a signal processing perspective, a graph can be viewed as a structural model that characterizes how a signal is expected to vary over its domain.
-This viewpoint enables flexible signal processing for signals naturally observed over networks as well as those arising in conventional data domains such as images, point clouds, and sensor data \cite{cheung2018graphspectral,zeng2020pointcloud,jablonski2017sensor,chen2014bridge,yamagata2025robust,cheema2024shm}.
+Representing a signal as a graph signal provides a flexible means of encoding its underlying structure through the associated graph, whose edges can capture physical or semantic relationships among its samples.
+By generalizing the signal domain from regular domains, such as time axes and image grids, to graph-structured domains, GSP extends classical signal processing concepts, including Fourier analysis, frequency, filtering, sampling, and smoothness, to their graph-induced counterparts \cite{sandryhaila2014frequency,isufi2024graphfilters,tanaka2020sampling}.
+This flexibility enables GSP not only to process data on irregular domains, such as point clouds and sensor networks, but also to characterize signal properties on conventional domains, such as image grids, by exploiting relationships beyond those imposed by their regular structure \cite{cheung2018graphspectral,zeng2020pointcloud,jablonski2017sensor,chen2014bridge,yamagata2025robust,cheema2024shm}.
 
 Graph signal recovery is a fundamental task in GSP, aiming to estimate an underlying graph signal from noisy, incomplete, or indirect observations \cite{onuki2016graph,berger2017graph,nagahama2022graph,yamagata2025robust}.
-Since such observations generally provide insufficient information for stable recovery, a common approach is to formulate recovery as a regularized optimization problem, where the regularizer incorporates prior knowledge of the target signal \cite{smola2003kernels,wang2016trend}.
-In graph signal recovery, this prior knowledge has two complementary ingredients: a graph describing which signal samples are related and a signal model describing which variations over those relations are plausible.
-Accordingly, successful recovery depends on both the appropriateness of the graph and that of the regularizer.
+Since such observations generally provide insufficient information for stable recovery, a common approach is to formulate recovery as a regularized optimization problem \cite{smola2003kernels,wang2016trend}.
+In graph signal recovery, a regularizer incorporates prior knowledge of how the target signal is expected to vary over the associated graph.
+Successful recovery therefore relies on an appropriate combination of the graph and the regularizer.
 
-Among various graph signal properties, graph smoothness provides a natural means of expressing prior knowledge through pairwise relations and has been widely exploited in graph signal recovery \cite{chen2015variation,eslamlou2017smooth,pang2017graph,perraudin2017stationary,romero2017kernel,qiu2017timevarying}.
-A representative smoothness-promoting regularizer is graph Laplacian regularization (GLR), which provides a standard means of quantifying and promoting graph smoothness \cite{merris1994laplacian,ando2006learning,pang2017graph}.
-For a weighted graph, GLR penalizes edge-wise signal differences according to their weights, or equivalently evaluates weighted signal differences in a quadratic manner.
-When the graph appropriately represents the variation structure of the target signal, GLR provides a natural smoothness prior: signal differences between strongly connected nodes are strongly penalized, whereas those between weakly connected nodes are relatively tolerated.
-In this sense, GLR can be viewed as a graph-domain extension of classical quadratic smoothing.
+A graph signal is regarded as smooth over a graph when its values tend to vary little between strongly connected nodes.
+Graph smoothness provides a natural means of expressing prior knowledge and has been widely exploited in graph signal recovery \cite{chen2015variation,eslamlou2017smooth,pang2017graph,perraudin2017stationary,romero2017kernel,qiu2017timevarying}.
+For example, the expectation that measurements of a physical field at nearby locations take similar values can be expressed as smoothness over a graph encoding spatial proximity.
+Graph Laplacian regularization (GLR) provides a standard means of quantifying and promoting graph smoothness \cite{merris1994laplacian,ando2006learning,pang2017graph}.
+For a weighted graph, GLR evaluates the squared signal differences across edges, each weighted by the corresponding edge weight, or equivalently evaluates signal differences scaled by the square roots of the corresponding edge weights in a quadratic manner.
+When the graph appropriately represents the variation structure of the target signal, this weighting provides a natural smoothness prior.
+In this sense, GLR generalizes classical first-order quadratic smoothing, which uniformly penalizes the squared differences between neighboring samples along a time axis or on an image grid.
 
-In practice, however, the graph available for signal recovery is often only an imperfect proxy for the underlying signal variation structure, and graph signal processing and recovery under graph inaccuracies have been investigated in several studies \cite{miettinen2019robust,ceci2020topology,isufi2017randomgraphs,kenlay2020stability,ji2023probability,rey2023robust}.
-In intrinsically networked domains, such as power grids, transportation systems, and water distribution networks, graphs may be constructed from physical connections and system parameters.
-Nevertheless, even a physically valid graph does not necessarily represent how the particular target signal varies, and its edge weights may be affected by parameter uncertainty or changing operating conditions.
-In other applications, graphs are constructed from available node features or pairwise relations, for example, using a $k$-nearest-neighbor rule and a Gaussian kernel \cite{belkin2003laplacian,zelnikManor2004selfTuning}.
-Consider, for example, a spatial graph constructed from the geographical locations of meteorological stations.
-Two nearby stations may be strongly connected in the graph even though their measurements differ substantially due to local geographical factors, such as a mountain ridge separating them.
-Similarly, noise or missing information in node features can lead to inappropriate connections or overestimated similarities.
-Such graph inaccuracies can distort the smoothness evaluation induced by GLR.
-In particular, when large edge weights are incorrectly associated with legitimate signal differences, the resulting excessive quadratic penalties can lead to oversmoothing and degradation in recovery performance.
+In practice, since the variation structure of the target signal is generally unknown, the graph used for recovery must be constructed from available information and thus serves as a proxy for this structure.
+One common approach is to construct a proxy graph from physical connections and system parameters or from available node features or pairwise relations, for example, using a $k$-nearest-neighbor rule and a Gaussian kernel \cite{belkin2003laplacian,zelnikManor2004selfTuning}.
+Another approach is graph learning, which infers graph structure from observed signals under assumptions such as signal smoothness \cite{kalofolias2016how,dong2016learning,dong2019learninggraphs}.
+For example, Dong et al. jointly estimate a graph Laplacian and smoothed representations of the input signals \cite{dong2016learning}, while Berger et al. consider joint graph learning and signal inpainting from noisy and incomplete observations \cite{berger2020efficient}.
 
-A natural approach to addressing graph inaccuracies is to estimate a graph that more faithfully represents the variation structure of the signals of interest.
-Graph learning offers a principled framework for inferring graph structure from observed signals under assumptions such as signal smoothness \cite{kalofolias2016how,dong2016learning,dong2019learninggraphs}.
-For example, Dong et al. jointly estimate a graph Laplacian and smoothed representations of the input signals by minimizing their variations over the learned graph \cite{dong2016learning}, while Berger et al. extend graph learning to noisy and incomplete observations through joint graph learning and signal inpainting \cite{berger2020efficient}.
-Although these approaches reduce reliance on predefined graph structures or hand-crafted construction rules, the learned graph still depends on the available observations and the modeling assumptions imposed during graph inference \cite{dong2019learninggraphs,berger2020efficient}.
-Moreover, since the underlying signal to be recovered is unknown, it is generally difficult to assess whether the available graph, either predefined or learned, appropriately represents its variation structure.
-Consequently, graph inaccuracies cannot always be identified or eliminated in practice.
+Regardless of how a proxy graph is constructed, it may contain inaccuracies in edge connectivity, edge weights, or both, as has been recognized in several studies \cite{miettinen2019robust,ceci2020topology,isufi2017randomgraphs,kenlay2020stability,ji2023probability,rey2023robust}.
+Even graphs based on reliable physical information do not necessarily reflect how a particular target signal varies.
+For example, two nearby meteorological stations may be strongly connected in a spatial graph even though their measurements differ substantially due to local geographical factors, such as a mountain ridge separating them.
+Similarly, a graph inferred from imperfect observations may not adequately represent the underlying signal variation structure.
+Thus, graph inaccuracies can naturally arise in practical graph signal recovery.
+Moreover, since the target signal is unknown, it is generally difficult to assess the appropriateness of the proxy graph in advance.
+Such graph inaccuracies may distort the smoothness evaluation of GLR, potentially degrading recovery performance.
 This motivates a complementary approach that mitigates the effects of graph inaccuracies through the design of regularization rather than modification of the graph itself.
 
-Since GLR directly reflects the notion of graph smoothness, it is desirable to preserve its original smoothness evaluation as faithfully as possible while mitigating the adverse effects of graph inaccuracies.
-However, prior knowledge of the presence, types, or locations of graph inaccuracies is generally unavailable.
-Our objective is therefore to develop a regularizer that limits the influence of excessive penalties arising from graph inaccuracies while preserving the original evaluation of GLR as faithfully as possible, without relying on such prior knowledge.
+In this paper, we show that graph inaccuracies can give rise to outlier-like components in the weighted signal differences evaluated quadratically by GLR.
+Such components can contribute disproportionately to the regularization cost, potentially leading to oversmoothing whereby legitimate signal variations are excessively suppressed.
+Since GLR directly reflects the notion of graph smoothness, our objective is to mitigate such oversmoothing while preserving the original smoothness evaluation of GLR as faithfully as possible.
+Moreover, since prior knowledge of the presence, types, or locations of graph inaccuracies is generally unavailable, we seek to achieve this objective without relying on such prior knowledge.
 
-To achieve this objective, we propose an infimal-convolution-based magnitude-adaptive regularizer for graph signal recovery.
-The proposed regularizer uses infimal convolution to decompose the weighted signal differences evaluated by GLR into a quadratically evaluated component and a linearly evaluated component.
-This design allows portions that would otherwise incur excessive quadratic penalties to be evaluated with slower growth.
-The resulting edge-domain penalty coincides with a scaled separable Huber penalty, preserving the original quadratic evaluation of GLR for small weighted signal differences while moderating the influence of large ones through linear growth.
-Furthermore, we establish that the proposed penalty approximates the quadratic GLR penalty from below as faithfully as possible under a prescribed Lipschitz continuity constraint.
+To achieve this objective, we seek to retain the quadratic evaluation of GLR while separating the portions of weighted signal differences that would otherwise incur excessive quadratic penalties.
+Infimal convolution provides a natural means of realizing this design by determining an optimal decomposition into quadratically and linearly evaluated components through minimization.
+The resulting magnitude-adaptive regularizer employs a scaled separable Huber penalty, preserving the original quadratic evaluation for small weighted signal differences while moderating the influence of large ones through linear growth.
+We characterize the robustness of this edge-domain penalty through global Lipschitz continuity, which bounds its sensitivity to perturbations in the weighted signal differences.
+Furthermore, we show that this constitutes an optimal design for preserving the quadratic evaluation of GLR under a prescribed level of edge-domain robustness: the resulting penalty is the pointwise largest minorant of the quadratic penalty among functions satisfying a prescribed $\ell_1$-Lipschitz constraint.
+
+The regularizer studied in this paper is a reparameterization, up to positive scaling, of one of the regularizers introduced in our conference work \cite{tsukiashi2026robustifying}.
+Whereas the conference work focused on the regularization design and its empirical recovery performance, this paper provides a theoretical characterization of its robustness and establishes its optimality in preserving the quadratic evaluation of GLR under a prescribed robustness constraint.
+We also develop a more direct algorithm based on preconditioned primal--dual splitting (P-PDS) by exploiting the proximity operator of the edge-domain penalty, and substantially extend the experimental validation.
 
 The main contributions of this paper are summarized below.
 \begin{itemize}
     \item
-    We develop an infimal-convolution-based magnitude-adaptive regularizer that selectively modifies the quadratic evaluation of GLR according to the magnitudes of proxy-weighted signal differences.
-    This design mitigates the influence of excessive penalties arising from graph inaccuracies without requiring their explicit identification.
+    We clarify how graph inaccuracies can lead to oversmoothing in GLR from the perspective of weighted signal differences and develop a design rationale for an infimal-convolution-based magnitude-adaptive regularizer that mitigates excessive quadratic penalties while preserving GLR's original evaluation as faithfully as possible.
+    We characterize the underlying magnitude-adaptive decomposition and the resulting attenuation of the GLR penalty.
 
     \item
-    We establish mathematical properties of the proposed regularizer, including gradient Lipschitz continuity and bounded sensitivity of its edge-domain penalty to perturbations in proxy-weighted signal differences.
-    Furthermore, we show that the proposed edge-domain penalty is the pointwise largest minorant of the quadratic GLR penalty among functions satisfying a prescribed $\ell_1$-Lipschitz constraint.
+    We characterize the robustness of the proposed edge-domain penalty to perturbations in weighted signal differences through global Lipschitz continuity and establish that it is the pointwise largest minorant of the quadratic GLR penalty among functions satisfying a prescribed $\ell_1$-Lipschitz constraint.
+    We also establish the Lipschitz continuity of the gradient of the proposed regularizer.
 
     \item
-    We formulate graph signal recovery with the proposed regularizer as a general constrained convex optimization problem, establish the existence of optimal solutions under mild assumptions, and develop an efficient algorithm based on preconditioned primal--dual splitting with closed-form proximal steps.
+    We formulate graph signal recovery with the proposed regularizer as a general constrained convex optimization problem, establish the existence of optimal solutions under mild assumptions, and derive an efficient P-PDS-based algorithm with closed-form proximal steps and without auxiliary primal variables for the infimal-convolution decomposition.
 \end{itemize}
 
-We evaluate the proposed regularizer through graph signal recovery experiments using synthetic and real-world data.
-In the synthetic experiments, we conduct graph signal inpainting under controlled graph inaccuracies and compare the proposed method with alternative regularization designs.
-The results demonstrate that the proposed method improves recovery performance under inaccurate graphs while largely preserving the recovery performance of GLR under accurate graphs.
-We further conduct denoising experiments on real-world meteorological signals using spatial proxy graphs constructed from geographical information.
-The proposed method achieves recovery performance comparable to that of GLR for signals whose variation structure is expected to be reasonably well represented by the spatial graphs, while improving upon GLR for signals for which such a representation may be less appropriate.
-These results support the design rationale of the proposed regularizer and demonstrate its practical effectiveness.
+Synthetic inpainting experiments under controlled graph inaccuracies demonstrate that the proposed method improves recovery performance under inaccurate graphs while largely preserving that of GLR under accurate graphs.
+Denoising experiments on real-world meteorological signals further support its practical effectiveness when the appropriateness of the available graph is unknown.

@@ -1,15 +1,16 @@
 \subsection{Notations and Mathematical Tools}
 
 Vectors are denoted by bold lowercase letters, with the $i$-th element of a vector $\mathbf{x}$ denoted by $x_i$.
-Matrices are denoted by bold uppercase letters, and the transpose of a matrix $\mathbf{X}$ is denoted by $\mathbf{X}^{\top}$.
+Matrices are denoted by bold uppercase letters.
+The transposes of a vector $\mathbf{x}$ and a matrix $\mathbf{X}$ are denoted by $\mathbf{x}^{\top}$ and $\mathbf{X}^{\top}$, respectively.
 The set of all proper lower semicontinuous convex functions from $\mathbb{R}^{m}$ to $(-\infty,+\infty]$ is denoted by $\Gamma_{0}(\mathbb{R}^{m})$.
-For a vector $\mathbf{x}\in\mathbb{R}^{m}$ and $p\geq 1$, the $\ell_p$-norm is defined as $\|\mathbf{x}\|_{p}=(\sum_i |x_i|^{p})^{1/p}$.
-For a matrix $\mathbf{A}\in\mathbb{R}^{n\times m}$, its operator norm is defined as $\|\mathbf{A}\|_{\mathrm{op}}=\sup_{\mathbf{x}\neq\mathbf{0}}\|\mathbf{A}\mathbf{x}\|_2/\|\mathbf{x}\|_2$.
-The indicator function $\iota_C\in\Gamma_{0}(\mathbb{R}^{m})$ of a nonempty closed convex set $C\subset\mathbb{R}^{m}$ is defined as $\iota_C(\mathbf{x})=0$ if $\mathbf{x}\in C$ and $+\infty$ otherwise.
+For a vector $\mathbf{x}\in\mathbb{R}^{m}$ and $p\geq 1$, the $\ell_p$-norm is defined as $\|\mathbf{x}\|_{p}:=(\sum_i |x_i|^{p})^{1/p}$.
+For a matrix $\mathbf{A}\in\mathbb{R}^{n\times m}$, its operator norm is defined as $\|\mathbf{A}\|_{\mathrm{op}}:=\sup_{\mathbf{x}\neq\mathbf{0}}\|\mathbf{A}\mathbf{x}\|_2/\|\mathbf{x}\|_2$.
+The indicator function $\iota_C\in\Gamma_{0}(\mathbb{R}^{m})$ of a nonempty closed convex set $C\subset\mathbb{R}^{m}$ is defined as $\iota_C(\mathbf{x}):=0$ if $\mathbf{x}\in C$ and $+\infty$ otherwise.
 For a function $f\in\Gamma_{0}(\mathbb{R}^{m})$ and a parameter $\gamma>0$, its proximity operator $\operatorname{prox}_{\gamma f}:\mathbb{R}^{m}\to\mathbb{R}^{m}$ is defined as
 \begin{equation}
 \operatorname{prox}_{\gamma f}(\mathbf{x})
-=
+:=
 \operatorname*{argmin}_{\mathbf{y}\in\mathbb{R}^{m}}
 \left\{
 f(\mathbf{y})
@@ -18,11 +19,10 @@ f(\mathbf{y})
 \right\}.
 \end{equation}
 We call a function proximable if its proximity operator has a closed-form expression or can be efficiently computed.
-
-For two   functions $f,g:\mathbb{R}^{d}\to(-\infty,+\infty]$, their infimal convolution \cite{BauschkeCombettes2017} is defined as
+For two functions $f,g:\mathbb{R}^{d}\to(-\infty,+\infty]$, their infimal convolution \cite{BauschkeCombettes2017} is defined as
 \begin{equation}
 (f\Box g)(\mathbf{u})
-=
+:=
 \inf_{\mathbf{u}=\mathbf{p}+\mathbf{q}}
 \left\{
 f(\mathbf{p})+g(\mathbf{q})
@@ -57,10 +57,10 @@ D_{e_{i,j},v_k}
 
 A graph signal is a vector $\mathbf{x}\in\mathbb{R}^{|\mathcal{V}|}$ whose entry $x_i$ is associated with vertex $v_i$.
 A graph signal is regarded as smooth over $\mathcal{G}$ when its values tend to vary little between vertices that are strongly related by the graph.
-A standard measure of graph-signal smoothness is the quadratic form of the graph Laplacian, which gives the graph Laplacian regularization (GLR) \cite{merris1994laplacian,ando2006learning}.
+A standard measure of graph-signal smoothness is the quadratic form of the graph Laplacian \cite{dong2019learninggraphs}, which gives rise to graph Laplacian regularization (GLR) \cite{ando2006learning}:
 \begin{equation}
 R_{\mathrm{GLR}}(\mathbf{x})
-=
+:=
 \mathbf{x}^{\top}\mathbf{L}\mathbf{x}.
 \label{eq:glr}
 \end{equation}
@@ -72,20 +72,48 @@ A smaller value of $R_{\mathrm{GLR}}(\mathbf{x})$ indicates greater smoothness w
 P-PDS \cite{pock2011diagonal} can solve convex optimization problems of the following form:
 \begin{equation}
 \begin{aligned}
-\min_{\mathbf{x}_i,\mathbf{y}_j}\quad & \sum_{i=1}^{N} f_i(\mathbf{x}_i) + \sum_{j=1}^{M} g_j(\mathbf{y}_j)\\
-\mathrm{s.t.}\quad & \forall j\in\{1,\ldots,M\},\quad \mathbf{y}_j = \sum_{i=1}^{N} \mathbf{L}_{j,i}\mathbf{x}_i,
+\min_{\mathbf{x}_i,\mathbf{y}_j}\quad &
+\sum_{i=1}^{N} f_i(\mathbf{x}_i)
++
+\sum_{j=1}^{M} g_j(\mathbf{y}_j)\\
+\mathrm{s.t.}\quad &
+\forall j\in\{1,\ldots,M\},\quad
+\mathbf{y}_j = \sum_{i=1}^{N} \mathbf{L}_{j,i}\mathbf{x}_i,
 \end{aligned}
 \label{eq:p_pds_general_form}
 \end{equation}
 where $f_i \in \Gamma_0(\mathbb{R}^{n_i})$ and $g_j \in \Gamma_0(\mathbb{R}^{m_j})$ are proximable, and $\mathbf{L}_{j,i} \in \mathbb{R}^{m_j\times n_i}$ are arbitrary matrices.
-Let $\rho_i,\gamma_j>0$ denote the stepsizes for the primal variable $\mathbf{x}_i$ and the dual variable $\mathbf{z}_j$, respectively.
-P-PDS performs the following updates for all $i$ and $j$, with intermediate variables $\widetilde{\mathbf{z}}_j$:
+In general, P-PDS employs symmetric positive definite preconditioning matrices for the primal and dual variables.
+In this paper, we adopt the operator norm-based variable-wise diagonal preconditioning (OVDP) proposed in \cite{NaganumaOno2023}, which enables variable-wise stepsize selection based on upper bounds on the operator norms of the matrices $\mathbf{L}_{j,i}$ while satisfying the stepsize conditions for convergence.
+Let $\rho_i,\gamma_j>0$ denote the scalar stepsizes for the primal variable $\mathbf{x}_i$ and the dual variable $\mathbf{z}_j$, respectively.
+Under this choice of preconditioners, P-PDS performs the following updates for all $i$ and $j$, with intermediate variables $\widetilde{\mathbf{z}}_j$:
 \begin{equation}
+\left[
 \begin{aligned}
-&\mathbf{x}_i^{(n+1)} = \operatorname{prox}_{\rho_i f_i}\left(\mathbf{x}_i^{(n)} - \rho_i \sum_{j=1}^{M}\mathbf{L}_{j,i}^{\top}\mathbf{z}_j^{(n)}\right),\\
-&\tilde{\mathbf{z}}_j = \mathbf{z}_j^{(n)} + \gamma_j \sum_{i=1}^{N}\mathbf{L}_{j,i}\left(2\mathbf{x}_i^{(n+1)} - \mathbf{x}_i^{(n)}\right),\\
-&\mathbf{z}_j^{(n+1)} = \tilde{\mathbf{z}}_j - \gamma_j\operatorname{prox}_{\gamma_j^{-1}g_j}\left(\gamma_j^{-1}\tilde{\mathbf{z}}_j\right).
+&\mathbf{x}_i^{(n+1)}
+=
+\operatorname{prox}_{\rho_i f_i}
+\left(
+\mathbf{x}_i^{(n)}
+-
+\rho_i \sum_{j=1}^{M}
+\mathbf{L}_{j,i}^{\top}\mathbf{z}_j^{(n)}
+\right),\\
+&\widetilde{\mathbf{z}}_j
+=
+\mathbf{z}_j^{(n)}
++
+\gamma_j \sum_{i=1}^{N}
+\mathbf{L}_{j,i}
+\left(2\mathbf{x}_i^{(n+1)}-\mathbf{x}_i^{(n)}\right),\\
+&\mathbf{z}_j^{(n+1)}
+=
+\widetilde{\mathbf{z}}_j
+-
+\gamma_j\operatorname{prox}_{\gamma_j^{-1}g_j}
+\left(\gamma_j^{-1}\widetilde{\mathbf{z}}_j\right).
 \end{aligned}
+\right.
 \end{equation}
-Under the standard qualification condition for Problem~(6) and appropriate stepsize conditions, the generated sequence converges to a primal-dual solution.
-A recent study \cite{NaganumaOno2023} proposed three variable-wise stepsize designs based on upper bounds $\nu_{j,i}$ of the operator norms of the matrices $\mathbf{L}_{j,i}$ while guaranteeing the required stepsize conditions.
+With the stepsizes determined by OVDP, the generated sequence converges to a primal--dual solution provided that the remaining convergence assumptions of P-PDS \cite{pock2011diagonal} are satisfied.
+The specific stepsize design for our graph signal recovery problem is described in Subsection IV-B.

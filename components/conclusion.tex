@@ -1,17 +1,5 @@
-We proposed an infimal-convolution-based
-magnitude-adaptive regularizer to mitigate the
-effects of graph inaccuracies while preserving
-the original smoothness evaluation of GLR as
-faithfully as possible.
-We characterized its edge-domain perturbation
-sensitivity and established its optimality as a
-minorant of the quadratic penalty under a
-prescribed $\ell_1$-Lipschitz constraint.
-We also developed a P-PDS-based algorithm for
-graph signal recovery with the proposed regularizer.
-Synthetic experiments demonstrated its ability
-to improve recovery performance under inaccurate
-graphs while largely preserving GLR's performance
-under accurate graphs.
-Experiments on real-world meteorological signals
-further supported its practical effectiveness.
+We proposed an infimal-convolution-based magnitude-adaptive regularizer to mitigate the effects of graph inaccuracies while preserving the original smoothness evaluation of GLR as faithfully as possible.
+We characterized the robustness of the proposed edge-domain penalty through global Lipschitz continuity and established its optimality in preserving the quadratic evaluation of GLR under a prescribed $\ell_1$-Lipschitz constraint.
+We also developed a P-PDS-based algorithm with closed-form proximal steps.
+Synthetic experiments demonstrated that the proposed method improves recovery performance under inaccurate graphs while largely preserving GLR's recovery performance under accurate graphs.
+Experiments on real-world meteorological signals further demonstrated its ability to accommodate different signal variation structures without knowledge of the ground-truth graph.

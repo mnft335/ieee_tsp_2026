@@ -1,12 +1,21 @@
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{conceptual_illustration_v3.pdf}
+\caption{
+Conceptual illustration of the effects of graph inaccuracies and the proposed magnitude-adaptive decomposition.
+(a) An overestimated edge weight and a spurious edge are illustrated as typical causes of outlier-like components in the proxy-weighted signal differences, where $d_e$ denotes the signal difference across edge $e$.
+(b) Infimal convolution (IC) yields an optimal decomposition into a quadratically evaluated component $\mathbf{p}^{\star}$ with magnitudes bounded by $\tau$ and a linearly evaluated excess component $\mathbf{q}^{\star}$.
+}
+
+\label{fig:conceptual-illustration}
+\end{figure*}
+
+
 \subsection{GLR under Graph Inaccuracies}
 \label{subsec:problem-framing}
 
-Since GLR directly reflects the notion of graph smoothness, our objective is to mitigate the adverse effects of graph inaccuracies while preserving its original smoothness evaluation as faithfully as possible.
-In practice, it is generally difficult to assess in advance whether the available graph appropriately represents the variation structure of the underlying signal.
-We therefore assume no prior knowledge of the presence, types, or locations of graph inaccuracies.
-In this subsection, we clarify how graph inaccuracies can adversely affect GLR through its edge-domain representation.
-
-Although GLR is typically expressed in the node domain as the quadratic form of the graph Laplacian, it can equivalently be written in the edge domain as
+We first examine the adverse effects of graph inaccuracies on GLR to guide the design of a robust alternative regularizer.
+To this end, while GLR is typically formulated as a node-domain penalty using the graph Laplacian as in (\ref{eq:glr}), we see it as an equivalent edge-domain penalty:
 \begin{equation}
 R_{\mathrm{GLR}}(\mathbf{u})
 =
@@ -17,38 +26,37 @@ R_{\mathrm{GLR}}(\mathbf{u})
 \end{equation}
 which follows from $\mathbf{L}=\mathbf{D}^{\top}\mathbf{W}\mathbf{D}$, as stated in Section~\ref{sec:preliminaries}.
 Here, $\mathbf{D}$ and $\mathbf{W}$ represent the edge connectivity and edge weights of the available proxy graph, respectively.
-We refer to the entries of $\sqrt{\mathbf{W}}\mathbf{D}\mathbf{u}$ as proxy-weighted signal differences.
-From this perspective, GLR can be interpreted as a quadratic penalty on the proxy-weighted signal differences.
+From this perspective, GLR can be interpreted as a quadratic penalty on the weighted signal differences $\sqrt{\mathbf{W}}\mathbf{D}\mathbf{u}$, to which we refer as proxy-weighted signal differences.
 
-For a smooth graph signal, signal differences are
-expected to be small across edges with large weights,
-whereas larger differences are tolerated across edges
-with small weights.
-Accordingly, the products of the absolute signal differences and the square roots of the corresponding edge weights, i.e., $\sqrt{w_{i,j}}|u_i-u_j|$, are expected to be generally small.
-The quadratic evaluation of these weighted signal differences in \eqref{eq:glr-edge-domain} naturally reflects this notion of graph smoothness.
+GLR directly reflects the notion of graph smoothness through quadratic evaluation of the proxy-weighted signal differences.
+For a signal that is smooth over a given graph, the edge weights reflect the relative tolerance for signal variations across different edges: larger signal differences are tolerated across edges with smaller weights, whereas smaller signal differences are expected across edges with larger weights.
+Accordingly, the magnitudes of the proxy-weighted signal differences, i.e., $\sqrt{w_{i,j}}|u_i-u_j|$, are expected to be generally small.
 
-However, graph inaccuracies can distort the correspondence between signal differences and edge weights, mistakenly associating large weights with substantial signal differences.
-Consequently, some proxy-weighted signal differences
-may become excessively large and behave as outliers
-in the quadratic evaluation. 
-Since the penalty on each difference grows quadratically with its magnitude, such outlier-like components can contribute disproportionately to the regularization cost.
-This can cause GLR to excessively suppress legitimate signal variations, potentially leading to degradation in recovery performance.
-
-This observation motivates us to address graph inaccuracies by redesigning the edge-domain penalty of GLR rather than modifying the proxy graph itself.
+However, graph inaccuracies can undermine the intended function of GLR by distorting this relative balance of edge weights.
+In particular, edges with substantial signal differences may have unduly large weights relative to those of other edges, as can typically occur with overestimated edge weights or spurious edges.
+Consequently, some proxy-weighted signal differences may stand out in magnitude and behave as outlier-like components, as illustrated in Fig.~\ref{fig:conceptual-illustration}(a).
+Since quadratic evaluation amplifies the influence of large components, GLR may excessively penalize such components, potentially leading to oversmoothing, whereby legitimate signal variations are excessively suppressed and recovery performance is degraded.
 
 
 \subsection{Magnitude-Adaptive Regularization via Infimal Convolution}
 \label{subsec:proposed-regularizer}
 
-To address the problem described in the preceding subsection while preserving GLR's smoothness evaluation as faithfully as possible, we consider separating the portions of proxy-weighted signal differences that would otherwise incur excessive quadratic penalties.
-Since such portions are generally difficult to identify in advance, we seek to determine the decomposition through minimization of the total penalty rather than specifying it a priori.
-Infimal convolution provides a natural framework for realizing this idea, leading to the following regularizer.
+To mitigate the oversmoothing described in the preceding subsection, we seek to preserve the original quadratic evaluation of GLR as much as possible while separating the portions of proxy-weighted signal differences that would otherwise incur excessive penalties.
+Let
+\begin{equation}
+\mathbf{z}:=\sqrt{\mathbf{W}}\mathbf{D}\mathbf{u}
+\label{eq:weighted-signal-differences}
+\end{equation}
+denote the vector of proxy-weighted signal differences associated with $\mathbf{u}$.
+Since the portions to be separated are difficult to identify in advance, we determine an optimal decomposition of $\mathbf{z}$ by minimizing the sum of a quadratic penalty on one component and a penalty that grows more slowly for large magnitudes on the other.
+Infimal convolution provides a natural framework for realizing this design.
+In this paper, we adopt an $\ell_1$ penalty for the latter component, leading to the following regularizer.
 
 \begin{definition}[Proposed regularizer]
 For $\tau>0$, the proposed regularizer is defined as
 \begin{equation}
 R_{\mathrm{IC}}(\mathbf{u})
-=
+:=
 \Psi_\tau
 \left(
 \sqrt{\mathbf{W}}\mathbf{D}\mathbf{u}
@@ -69,14 +77,14 @@ where $\Psi_\tau:\mathbb{R}^{|\mathcal{E}|}\to\mathbb{R}$ is defined by
 \end{equation}
 \end{definition}
 
-In this construction, $\mathbf{p}$ is assigned a quadratic penalty as in GLR, whereas $\mathbf{q}$ is assigned a penalty that grows linearly with its componentwise magnitudes, with the growth rate controlled by $\tau$.
-Rather than evaluating the entire proxy-weighted signal differences quadratically, the minimization over their possible decompositions allows portions that would otherwise incur excessive quadratic penalties to be assigned to the linearly evaluated component.
-This mechanism operates on the proxy-weighted signal differences themselves and thus does not require explicit identification of inaccurate graph relations.
-The following standard characterization of $\Psi_\tau$ makes this intended behavior explicit.
+As illustrated in Fig.~\ref{fig:conceptual-illustration}(b), each proxy-weighted signal difference is assigned to the quadratically evaluated component $\mathbf{p}$ up to a certain magnitude, with the remaining portion assigned to the linearly evaluated component $\mathbf{q}$.
+This decomposition arises because the rate of increase of the quadratic penalty grows with the magnitude of its argument, whereas that of the linear penalty remains constant.
+The proposed penalty thus selectively relaxes the quadratic evaluation based solely on the magnitudes of the proxy-weighted signal differences, without requiring prior identification of inaccurate graph relations.
+The following Fact makes this magnitude-adaptive evaluation explicit.
 
 \begin{fact}[Huber representation]
 \label{fact:huber-characterization}
-The edge-domain penalty $\Psi_\tau$ is separable and can be expressed as
+The edge-domain penalty $\Psi_\tau$ is separable and can be expressed as (cf.~\cite[Prop.~7]{selesnick2017})
 \begin{equation}
 \Psi_\tau(\mathbf{z})
 =
@@ -86,7 +94,7 @@ The edge-domain penalty $\Psi_\tau$ is separable and can be expressed as
 where
 \begin{equation}
 H_\tau(t)
-=
+:=
 \begin{cases}
 \frac{1}{2}t^2,
 & |t|\leq\tau,\\
@@ -98,34 +106,26 @@ H_\tau(t)
 is the scalar Huber function with threshold $\tau$.
 \end{fact}
 
-Thus, the proposed infimal-convolution design results in a scaled separable Huber penalty applied to the GLR-type proxy-weighted signal differences.
-Small differences are evaluated quadratically as in GLR, whereas the penalty on large differences grows only linearly.
+Fact~\ref{fact:huber-characterization} reveals that $\tau$ serves as the threshold at which the evaluation of each proxy-weighted signal difference switches from quadratic to linear.
+Indeed, replacing a quadratic penalty with a Huber penalty is a classical approach to mitigating sensitivity to outliers in signal processing \cite{petrus1999,farahmand2011}.
 Furthermore, the Huber representation ensures that $\Psi_\tau$ is finite-valued, convex, and continuous, and so is $R_{\mathrm{IC}}$ by \eqref{eq:proposed-regularizer}.
 
-\begin{remark}[Implications for graph inaccuracies]
-\label{rem:graph-inaccuracies}
-Typical graph inaccuracies that can give rise to excessively large proxy-weighted signal differences include spurious edges and overestimated edge weights.
-To illustrate the effect of the proposed regularizer in such cases, consider an individual edge $e$ with a fixed nonzero signal difference $d_e:=(\mathbf{D}\mathbf{u})_e$.
-The contribution of this edge to GLR is given by $w_ed_e^2$, whereas, by Fact~\ref{fact:huber-characterization}, its contribution to the proposed regularizer for $\sqrt{w_e}|d_e|>\tau$ is given by
+To see how the reduced sensitivity to outliers mitigates the adverse effects of graph inaccuracies, consider an edge $e$ (legitimate or spurious) with a fixed nonzero signal difference $d_e:=(\mathbf{D}\mathbf{u})_e$.
+For $\sqrt{w_e}|d_e|>\tau$, the quadratic evaluation of GLR yields $w_ed_e^2$, whereas the corresponding term in $\Psi_\tau$ is given by
 \begin{equation}
-2\tau\sqrt{w_e}|d_e|-\tau^2.
+2\tau\sqrt{w_e}|d_e|-\tau^2,
 \label{eq:edge-weight-sensitivity}
 \end{equation}
-Hence, for fixed $d_e$ and $\tau$, the contribution grows as $\Theta(\sqrt{w_e})$ as $w_e\to\infty$, in contrast to the $\Theta(w_e)$ growth in GLR.
-This reduced growth moderates the contribution of an overestimated edge weight once the resulting proxy-weighted signal difference exceeds the threshold.
-The same mechanism applies to spurious edges when assigning positive weights to node pairs that should not be connected results in excessively large proxy-weighted signal differences.
-\end{remark}
+as follows from Fact~\ref{fact:huber-characterization}.
+Hence, for fixed $d_e$ and $\tau$, the former increases linearly with $w_e$, whereas the latter increases linearly with $\sqrt{w_e}$.
+This reduced growth mitigates the excessive penalties on outlier-like components arising from disproportionately large edge weights.
 
-Having established the magnitude-adaptive behavior of the proposed regularizer, we now clarify how the underlying decomposition-based design relates to our objective of preserving the original GLR evaluation.
-The following proposition characterizes the optimal decomposition and establishes a direct relationship between the separated component and the reduction in the GLR penalty.
+We next examine how faithfully the proposed regularizer preserves the quadratic evaluation of GLR.
+The following proposition characterizes the optimal decomposition in \eqref{eq:ic-penalty} and quantifies the resulting reduction in the GLR penalty.
 
 \begin{proposition}[Optimal decomposition and relation to GLR]
 \label{prop:optimal-decomposition}
-For any $\mathbf{u}\in\mathbb{R}^{|\mathcal{V}|}$, let
-\begin{equation}
-\mathbf{z}:=\sqrt{\mathbf{W}}\mathbf{D}\mathbf{u}.
-\label{eq:weighted-signal-differences}
-\end{equation}
+Let $\mathbf{z}\in\mathbb{R}^{|\mathcal{E}|}$.
 The infimum in \eqref{eq:ic-penalty} is attained uniquely at
 \begin{equation}
 \mathbf{p}^{\star}
@@ -142,15 +142,14 @@ where the operators are defined componentwise as
 [\operatorname{clip}(\mathbf{z};\tau)]_e
 &:=
 \operatorname{sign}(z_e)\min\{|z_e|,\tau\},
-\label{eq:clip}
-\\
+\label{eq:clip}\\
 [\operatorname{soft}(\mathbf{z};\tau)]_e
 &:=
 \operatorname{sign}(z_e)\max\{|z_e|-\tau,0\},
 \label{eq:soft}
 \end{align}
 with $\operatorname{sign}(0)=0$.
-Moreover, the proposed regularizer satisfies
+Moreover, for $\mathbf{z}$ given by \eqref{eq:weighted-signal-differences}, the proposed regularizer satisfies
 \begin{equation}
 R_{\mathrm{IC}}(\mathbf{u})
 =
@@ -170,7 +169,7 @@ R_{\mathrm{GLR}}(\mathbf{u})
 \end{equation}
 \end{proposition}
 
-\begin{proof}
+\begin{IEEEproof}
 Eliminating $\mathbf{p}$ from \eqref{eq:ic-penalty} and dividing the objective function by two yield
 \begin{align}
 \mathbf{q}^{\star}
@@ -184,41 +183,28 @@ Eliminating $\mathbf{p}$ from \eqref{eq:ic-penalty} and dividing the objective f
 \nonumber\\
 &=
 \operatorname{prox}_{\tau\|\cdot\|_1}(\mathbf{z})
-\nonumber\\
-&=
+=
 \operatorname{soft}(\mathbf{z};\tau).
 \end{align}
-The minimizer is unique by the strong convexity of the objective function.
-The equality constraint then gives
+The minimizer is unique by strong convexity, and the equality constraint gives
 \begin{equation}
 \mathbf{p}^{\star}
 =
 \mathbf{z}-\mathbf{q}^{\star}
 =
-\operatorname{clip}(\mathbf{z};\tau),
+\operatorname{clip}(\mathbf{z};\tau).
 \end{equation}
-which proves \eqref{eq:optimal-decomposition}.
-
-By \eqref{eq:clip} and \eqref{eq:soft}, whenever $q_e^{\star}\neq 0$, we have $p_e^{\star}=\tau\operatorname{sign}(q_e^{\star})$.
+By \eqref{eq:clip} and \eqref{eq:soft}, we have
+$p_e^{\star}q_e^{\star}=\tau|q_e^{\star}|$ for each edge $e$, and thus
+$\langle\mathbf{p}^{\star},\mathbf{q}^{\star}\rangle
+=\tau\|\mathbf{q}^{\star}\|_1$.
 Consequently,
-\begin{equation}
-\langle\mathbf{p}^{\star},\mathbf{q}^{\star}\rangle
-=
-\tau\|\mathbf{q}^{\star}\|_1.
-\label{eq:optimal-decomposition-inner-product}
-\end{equation}
-Using this relationship, we obtain
 \begin{align}
 R_{\mathrm{IC}}(\mathbf{u})
 &=
 \|\mathbf{p}^{\star}\|_2^2
 +
 2\tau\|\mathbf{q}^{\star}\|_1
-\nonumber\\
-&=
-\|\mathbf{p}^{\star}\|_2^2
-+
-2\langle\mathbf{p}^{\star},\mathbf{q}^{\star}\rangle
 \nonumber\\
 &=
 \|\mathbf{p}^{\star}+\mathbf{q}^{\star}\|_2^2
@@ -228,25 +214,23 @@ R_{\mathrm{IC}}(\mathbf{u})
 &=
 R_{\mathrm{GLR}}(\mathbf{u})
 -
-\|\mathbf{q}^{\star}\|_2^2,
+\|\mathbf{q}^{\star}\|_2^2.
 \end{align}
-which proves \eqref{eq:relation-to-glr}.
-Finally, \eqref{eq:equality-with-glr} follows from the equivalence between $\mathbf{q}^{\star}=\mathbf{0}$ and $\|\mathbf{z}\|_\infty\leq\tau$.
-\end{proof}
+Finally, \eqref{eq:equality-with-glr} follows from
+$\mathbf{q}^{\star}=\mathbf{0}
+\Longleftrightarrow\|\mathbf{z}\|_\infty\leq\tau$.
+\end{IEEEproof}
 
-Proposition~\ref{prop:optimal-decomposition} reveals that the proposed decomposition retains each proxy-weighted signal difference entirely in the quadratically evaluated component if its magnitude does not exceed $\tau$, and separates only the threshold-exceeding portion otherwise.
+Equation~\eqref{eq:relation-to-glr} shows that the proposed regularizer modifies GLR only by subtracting the quadratic penalty on the optimally separated excess component $\mathbf{q}^{\star}$.
+From this perspective, $\tau$ can be chosen so that the range $[-\tau,\tau]$ encompasses the proxy-weighted signal differences typically expected for a signal that is smooth over an accurate graph.
+The proposed regularizer then adaptively relaxes the GLR penalty only for differences falling outside this range.
+Indeed, the synthetic experiments in Subsection~\ref{subsec:synthetic-experiments} demonstrate that the proposed regularizer can largely preserve the recovery performance of GLR under accurate graphs while improving it under inaccurate graphs.
 
-From this perspective, $\tau$ specifies the range $[-\tau,\tau]$ of proxy-weighted signal differences over which the original quadratic evaluation is fully preserved.
-Ideally, this range should encompass the magnitudes of proxy-weighted signal differences expected under the intended graph-smoothness prior.
-The proposed decomposition therefore provides a mechanism for retaining the original GLR evaluation while relaxing it selectively for differences exceeding the specified range.
+Finally, we present two properties relevant to numerical optimization: the Lipschitz continuity of $\nabla R_{\mathrm{IC}}$ and the availability of a closed-form proximity operator for $\Psi_\tau$.
 
-Finally, from an optimization perspective, we characterize the gradient of the proposed regularizer and establish its Lipschitz continuity.
-The following proposition characterizes these properties.
-
-\begin{proposition}[Gradient and smoothness of the proposed regularizer]
+\begin{proposition}[Gradient of the proposed regularizer]
 \label{prop:gradient-smoothness}
-The proposed regularizer $R_{\mathrm{IC}}$ is
-differentiable with gradient
+The proposed regularizer $R_{\mathrm{IC}}$ is differentiable with gradient
 \begin{equation}
 \nabla R_{\mathrm{IC}}(\mathbf{u})
 =
@@ -255,174 +239,125 @@ differentiable with gradient
 (\sqrt{\mathbf{W}}\mathbf{D}\mathbf{u};\tau),
 \label{eq:proposed-gradient}
 \end{equation}
-which is $2\lambda_{\max}(\mathbf{L})$-Lipschitz
-continuous with respect to the $\ell_2$ norm.
+which is $2\lambda_{\max}(\mathbf{L})$-Lipschitz continuous with respect to the $\ell_2$ norm.
 \end{proposition}
 
 \begin{IEEEproof}
-By \eqref{eq:ic-penalty}, the scaled function $\Psi_\tau/(2\tau)$ is the Moreau envelope of the $\ell_1$ norm with parameter $\tau$.
-From the standard properties of the Moreau envelope \cite[Prop.~12.30]{BauschkeCombettes2017}, we have
-\begin{equation}
-\nabla\Psi_\tau(\mathbf{z})
-=
-2\left(
-\mathbf{z}
--
-\operatorname{prox}_{\tau\|\cdot\|_1}(\mathbf{z})
-\right).
-\end{equation}
-Combining this expression with
-\eqref{eq:optimal-decomposition} yields
+The Huber function in \eqref{eq:huber-function} is differentiable with derivative
+$H_\tau'(t)=\operatorname{sign}(t)\min\{|t|,\tau\}$.
+It follows from \eqref{eq:huber-representation} and \eqref{eq:clip} that
 \begin{equation}
 \nabla\Psi_\tau(\mathbf{z})
 =
 2\operatorname{clip}(\mathbf{z};\tau).
 \label{eq:edge-domain-gradient}
 \end{equation}
-The $2$-Lipschitz continuity of $\nabla\Psi_\tau$
-follows from the nonexpansiveness of the clipping operator.
+Since the clipping operator is the projection onto $[-\tau,\tau]^{|\mathcal{E}|}$ and thus nonexpansive, $\nabla\Psi_\tau$ is $2$-Lipschitz continuous with respect to the $\ell_2$ norm.
 Let $\mathbf{A}:=\sqrt{\mathbf{W}}\mathbf{D}$.
 Applying the chain rule to \eqref{eq:proposed-regularizer} gives
-\begin{equation}
-\nabla R_{\mathrm{IC}}(\mathbf{u})
-=
-\mathbf{A}^{\top}
-\nabla\Psi_\tau(\mathbf{A}\mathbf{u}),
-\end{equation}
-which, together with \eqref{eq:edge-domain-gradient}, yields \eqref{eq:proposed-gradient}.
+$\nabla R_{\mathrm{IC}}(\mathbf{u})
+=\mathbf{A}^{\top}\nabla\Psi_\tau(\mathbf{A}\mathbf{u})$,
+which yields \eqref{eq:proposed-gradient}.
 Furthermore, for any $\mathbf{u},\mathbf{v}\in\mathbb{R}^{|\mathcal{V}|}$,
 \begin{align}
-&\|\nabla R_{\mathrm{IC}}(\mathbf{u})
--
-\nabla R_{\mathrm{IC}}(\mathbf{v})\|_2
-\nonumber\\
-&\quad\leq
-2\|\mathbf{A}^{\top}\|_{\mathrm{op}}
-\|\mathbf{A}(\mathbf{u}-\mathbf{v})\|_2
-\nonumber\\
-&\quad\leq
+\|\nabla R_{\mathrm{IC}}(\mathbf{u})
+-\nabla R_{\mathrm{IC}}(\mathbf{v})\|_2
+&\leq
 2\|\mathbf{A}\|_{\mathrm{op}}^2
 \|\mathbf{u}-\mathbf{v}\|_2
 \nonumber\\
-&\quad=
+&=
 2\lambda_{\max}(\mathbf{L})
 \|\mathbf{u}-\mathbf{v}\|_2,
 \end{align}
-where the last equality follows from
+where the equality follows from
 $\|\mathbf{A}\|_{\mathrm{op}}^2
 =\lambda_{\max}(\mathbf{A}^{\top}\mathbf{A})$
 and $\mathbf{A}^{\top}\mathbf{A}=\mathbf{L}$.
 \end{IEEEproof}
 
-\begin{remark}[Proximability and proximal splitting]
+\begin{remark}[Proximability of the edge-domain penalty]
 \label{rem:proximability}
-The edge-domain penalty $\Psi_\tau$ is proximable,
-and its proximity operator is available in closed form.
-Although the proximity operator of $R_{\mathrm{IC}}$
-itself is not necessarily available in closed form
-due to its composition with a linear operator,
-proximal splitting methods allow $\Psi_\tau$ and
-$\sqrt{\mathbf{W}}\mathbf{D}$ to be handled separately.
-This property facilitates efficient optimization
-with the proposed regularizer, as demonstrated
-in Section~IV.
+The proximity operator of $\Psi_\tau$ is available in closed form, as shown in Section~IV.
+Although computing the proximity operator of $R_{\mathrm{IC}}$ directly is not straightforward in general, several primal--dual splitting methods, including P-PDS, can handle $\Psi_\tau$ and the linear operator $\sqrt{\mathbf{W}}\mathbf{D}$ separately.
+In Section~IV, we exploit this property to develop a P-PDS-based algorithm using the proximity operator of $\Psi_\tau$.
 \end{remark}
 
 
 \subsection{Robustness and Optimality of the Proposed Penalty}
 \label{subsec:alternatives}
 
-In this subsection, we characterize the robustness of the proposed edge-domain penalty and establish its optimality in terms of preserving the original quadratic evaluation of GLR.
-As discussed in Subsection~\ref{subsec:problem-framing}, graph inaccuracies can distort the proxy-weighted signal differences.
-We therefore examine robustness through the sensitivity of the edge-domain penalty to perturbations in these differences.
+We first quantify the robustness of the proposed edge-domain penalty to perturbations in the proxy-weighted signal differences in terms of its Lipschitz continuity.
+We then show that the proposed penalty is optimal in preserving the quadratic evaluation of GLR among minorants satisfying the resulting $\ell_1$-Lipschitz bound.
 
-The quadratic edge-domain penalty of GLR, denoted by $Q(\mathbf{z}):=\|\mathbf{z}\|_2^2$, is not globally Lipschitz continuous.
-Hence, its sensitivity to perturbations cannot be uniformly bounded by a constant independent of the original proxy-weighted signal differences.
-In contrast, the proposed edge-domain penalty possesses the following property.
+Consider a perturbation $\boldsymbol{\delta}$ of the proxy-weighted signal differences $\mathbf{z}$.
+The resulting change in the quadratic edge-domain penalty of GLR is given by
+\begin{equation}
+\|\mathbf{z}+\boldsymbol{\delta}\|_2^2-\|\mathbf{z}\|_2^2
+=
+2\langle\mathbf{z},\boldsymbol{\delta}\rangle+\|\boldsymbol{\delta}\|_2^2.
+\label{eq:glr-perturbation-sensitivity}
+\end{equation}
+The first term can cause an arbitrarily large change in the penalty even for a small nonzero perturbation, depending on the original input $\mathbf{z}$.
+The second term leads to quadratic growth in the penalty change for large perturbations with $\mathbf{z}$ fixed.
+In contrast, global Lipschitz continuity ensures that the absolute penalty change is bounded by a linear function of the perturbation magnitude, independently of the original input.
+The following proposition establishes this property for the proposed edge-domain penalty.
 
-\begin{proposition}[Lipschitz continuity and perturbation sensitivity]
+\begin{proposition}[Lipschitz continuity of the proposed edge-domain penalty]
 \label{prop:edge-difference-sensitivity}
 For any $\mathbf{z},\boldsymbol{\delta}\in\mathbb{R}^{|\mathcal{E}|}$, the proposed edge-domain penalty $\Psi_\tau$ satisfies
-\begin{align}
-&\left|
-\Psi_\tau(\mathbf{z}+\boldsymbol{\delta})
--
-\Psi_\tau(\mathbf{z})
-\right|
-\nonumber\\
-&\quad\leq
+\begin{equation}
+\bigl|\Psi_\tau(\mathbf{z}+\boldsymbol{\delta})-\Psi_\tau(\mathbf{z})\bigr|
+\leq
 2\tau\|\boldsymbol{\delta}\|_1
 \leq
 2\tau\sqrt{|\mathcal{E}|}\|\boldsymbol{\delta}\|_2.
 \label{eq:edge-difference-sensitivity}
-\end{align}
+\end{equation}
 That is, $\Psi_\tau$ is globally Lipschitz continuous with respect to the $\ell_1$ and $\ell_2$ norms, with Lipschitz constants $2\tau$ and $2\tau\sqrt{|\mathcal{E}|}$, respectively.
-For $|\mathcal{E}|\geq 1$, these constants are the smallest possible.
+These constants are the smallest possible.
 \end{proposition}
 
 \begin{IEEEproof}
-By \eqref{eq:ic-penalty} and the triangle inequality,
+Let $(\mathbf{p}^{\star},\mathbf{q}^{\star})$ be the optimal decomposition of $\mathbf{z}$ in \eqref{eq:ic-penalty}.
+Since $\mathbf{p}^{\star}+(\mathbf{q}^{\star}+\boldsymbol{\delta})
+=\mathbf{z}+\boldsymbol{\delta}$, the definition of $\Psi_\tau$ and the triangle inequality yield
 \begin{align}
 \Psi_\tau(\mathbf{z}+\boldsymbol{\delta})
-&=
-\inf_{\mathbf{p}}
-\left\{
-\|\mathbf{p}\|_2^2
+&\leq
+\|\mathbf{p}^{\star}\|_2^2
 +
-2\tau\|\mathbf{z}+\boldsymbol{\delta}-\mathbf{p}\|_1
-\right\}
+2\tau\|\mathbf{q}^{\star}+\boldsymbol{\delta}\|_1
 \nonumber\\
 &\leq
-\inf_{\mathbf{p}}
-\left\{
-\|\mathbf{p}\|_2^2
-+
-2\tau\|\mathbf{z}-\mathbf{p}\|_1
-\right\}
-+
-2\tau\|\boldsymbol{\delta}\|_1
-\nonumber\\
-&=
 \Psi_\tau(\mathbf{z})
 +
 2\tau\|\boldsymbol{\delta}\|_1.
 \end{align}
 Applying the same inequality with $\mathbf{z}+\boldsymbol{\delta}$ and $-\boldsymbol{\delta}$ in place of $\mathbf{z}$ and $\boldsymbol{\delta}$, respectively, proves the first inequality in \eqref{eq:edge-difference-sensitivity}.
-The second follows from the norm inequality
-$\|\boldsymbol{\delta}\|_1\leq
-\sqrt{|\mathcal{E}|}\|\boldsymbol{\delta}\|_2$.
-
-To establish the sharpness of both constants, let
-$\mathbf{z}=\tau\mathbf{1}$ and
-$\boldsymbol{\delta}=a\mathbf{1}$ for any $a>0$, where $\mathbf{1}$ denotes the all-ones vector.
-By the Huber representation in \eqref{eq:huber-representation}, both inequalities in \eqref{eq:edge-difference-sensitivity} hold with equality.
+The second follows from $\|\boldsymbol{\delta}\|_1\leq\sqrt{|\mathcal{E}|}\|\boldsymbol{\delta}\|_2$.
+Finally, setting $\mathbf{z}=\tau\mathbf{1}$ and $\boldsymbol{\delta}=a\mathbf{1}$ with $a>0$, where $\mathbf{1}$ denotes the all-ones vector, yields equality in both inequalities in \eqref{eq:edge-difference-sensitivity} by Fact~\ref{fact:huber-characterization}.
 \end{IEEEproof}
 
-Proposition~\ref{prop:edge-difference-sensitivity} shows that the change in the proposed edge-domain penalty is uniformly bounded in terms of the magnitude of the perturbation, independently of the original proxy-weighted signal differences.
-Thus, in addition to specifying the range over which the quadratic evaluation of GLR is preserved, as discussed in Subsection~\ref{subsec:proposed-regularizer}, $\tau$ also controls the sensitivity of the proposed penalty to perturbations in the proxy-weighted signal differences.
+The $\ell_1$-Lipschitz property established in Proposition~\ref{prop:edge-difference-sensitivity} provides a generally tighter uniform sensitivity bound for each individual proxy-weighted signal difference than its $\ell_2$-Lipschitz counterpart.
+Specifically, a perturbation $\delta_e$ of a single difference changes $\Psi_\tau$ by at most $2\tau|\delta_e|$.
+Thus, in addition to specifying the range over which the quadratic evaluation of GLR is preserved, $\tau$ controls the sensitivity of the proposed penalty to perturbations on individual edges.
 
-However, our objective is not merely to achieve bounded sensitivity but to do so while preserving the quadratic evaluation of GLR as faithfully as possible.
-The following remark discusses two natural alternative regularization designs from this perspective.
+The proposed edge-domain penalty thus preserves the quadratic evaluation of GLR within a specified range while exhibiting robustness characterized by its global Lipschitz continuity.
+The following remark illustrates the difficulty of achieving both properties through simple replacement or addition of penalties.
 
 \begin{remark}[Comparison with alternative regularization designs]
 \label{rem:alternative-regularizers}
-A natural approach to achieving bounded sensitivity is to replace the quadratic edge-domain penalty of GLR with an $\ell_1$ penalty.
-To consider the same proxy-weighted signal differences as those evaluated by GLR, we introduce square-root-weighted graph total variation (SR-GTV), defined as
-\begin{equation}
-R_{\mathrm{SR\text{-}GTV}}(\mathbf{u})
-=
+We consider two alternative regularizers: square-root-weighted graph total variation (SRGTV) and a weighted sum of GLR and SRGTV (GLR+SRGTV), defined respectively as
+\begin{align}
+R_{\mathrm{SRGTV}}(\mathbf{u})
+&:=
 \left\|
 \sqrt{\mathbf{W}}\mathbf{D}\mathbf{u}
-\right\|_1.
-\label{eq:sr-gtv}
-\end{equation}
-Although the associated edge-domain penalty is globally Lipschitz continuous, SR-GTV entirely replaces the quadratic evaluation of GLR with an $\ell_1$ evaluation.
-Compared with the quadratic penalty, the $\ell_1$ penalty penalizes small nonzero differences relatively strongly, promoting sparsity of the proxy-weighted signal differences and potentially suppressing legitimate small signal variations.
-
-Another natural approach is to retain the quadratic GLR term while incorporating an $\ell_1$ penalty, leading to
-\begin{equation}
-R_{\mathrm{GLR+SR\text{-}GTV}}(\mathbf{u})
-=
+\right\|_1,
+\label{eq:SRGTV}\\
+R_{\mathrm{GLR+SRGTV}}(\mathbf{u})
+&:=
 \left\|
 \sqrt{\mathbf{W}}\mathbf{D}\mathbf{u}
 \right\|_2^2
@@ -431,39 +366,38 @@ R_{\mathrm{GLR+SR\text{-}GTV}}(\mathbf{u})
 \left\|
 \sqrt{\mathbf{W}}\mathbf{D}\mathbf{u}
 \right\|_1,
-\label{eq:glr-sr-gtv}
-\end{equation}
-where $\lambda>0$ controls the relative contribution of the $\ell_1$ term.
-However, since the quadratic GLR term remains unchanged, the resulting edge-domain penalty is still not globally Lipschitz continuous.
-
-These alternatives illustrate the difficulty of achieving global Lipschitz continuity while preserving the quadratic evaluation of GLR through simple replacement or addition of penalties.
-We include both regularizers in the synthetic experiments in Section~V to investigate how these different regularization designs affect recovery performance under graph inaccuracies.
+\label{eq:glr-SRGTV}
+\end{align}
+where $\lambda>0$ controls the relative contribution of SRGTV.
+While the edge-domain penalty of SRGTV is globally Lipschitz continuous, it imposes a sparsity-promoting prior on the proxy-weighted signal differences rather than the quadratic smoothness prior of GLR.
+Conversely, GLR+SRGTV retains the quadratic term of GLR, but its edge-domain penalty is not globally Lipschitz continuous.
+Consistent with this discussion, the synthetic experiments in Subsection~\ref{subsec:synthetic-experiments} show that SRGTV incurs performance losses relative to GLR under accurate graphs, whereas GLR+SRGTV provides only modest improvements under inaccurate graphs.
 \end{remark}
 
-To alleviate excessive penalties while preserving the quadratic evaluation of GLR, we seek to approximate $Q$ from below as faithfully as possible under a prescribed $\ell_1$-Lipschitz constraint.
-The following proposition specializes the largest Lipschitz minorant property of the Pasch--Hausdorff envelope \cite[Sec.~2]{beck2024exact} to our setting.
+Finally, we show that $\Psi_\tau$ is optimal in preserving the quadratic evaluation of GLR among minorants satisfying the $\ell_1$-Lipschitz property established in Proposition~\ref{prop:edge-difference-sensitivity}.
+Recall that this property provides a generally tighter uniform sensitivity bound for each individual proxy-weighted signal difference than its $\ell_2$-Lipschitz counterpart.
 
 \begin{proposition}[Largest Lipschitz minorant of the quadratic GLR penalty]
 \label{prop:largest-lipschitz-minorant}
-The proposed edge-domain penalty $\Psi_\tau$ is the pointwise largest $2\tau$-Lipschitz continuous minorant of $Q(\mathbf{z})=\|\mathbf{z}\|_2^2$ with respect to the $\ell_1$ norm.
-That is, for any function $g:\mathbb{R}^{|\mathcal{E}|}\to\mathbb{R}$ that is $2\tau$-Lipschitz continuous with respect to the $\ell_1$ norm and satisfies $g(\mathbf{z})\leq Q(\mathbf{z})$ for all $\mathbf{z}\in\mathbb{R}^{|\mathcal{E}|}$,
+The proposed edge-domain penalty $\Psi_\tau$ is the pointwise best approximation of the quadratic penalty $\|\cdot\|_2^2$ among its $2\tau$-Lipschitz minorants with respect to the $\ell_1$ norm.
+That is, for any function $g:\mathbb{R}^{|\mathcal{E}|}\to\mathbb{R}$ that is $2\tau$-Lipschitz continuous with respect to the $\ell_1$ norm and satisfies $(\forall\,\mathbf{z}\in\mathbb{R}^{|\mathcal{E}|})\;g(\mathbf{z})\leq\|\mathbf{z}\|_2^2$, we have
 \begin{equation}
+(\forall\,\mathbf{z}\in\mathbb{R}^{|\mathcal{E}|})
+\quad
 g(\mathbf{z})
 \leq
 \Psi_\tau(\mathbf{z})
 \leq
-Q(\mathbf{z}),
-\qquad
-\forall\,\mathbf{z}\in\mathbb{R}^{|\mathcal{E}|}.
+\|\mathbf{z}\|_2^2.
 \label{eq:minorant-relation}
 \end{equation}
 \end{proposition}
 
 \begin{IEEEproof}
-Choosing $\mathbf{p}=\mathbf{z}$ and $\mathbf{q}=\mathbf{0}$ in \eqref{eq:ic-penalty} gives $\Psi_\tau(\mathbf{z})\leq Q(\mathbf{z})$.
-Moreover, Proposition~\ref{prop:edge-difference-sensitivity} establishes the $2\tau$-Lipschitz continuity of $\Psi_\tau$ with respect to the $\ell_1$ norm.
-
-For any admissible $g$ and any $\mathbf{y}\in\mathbb{R}^{|\mathcal{E}|}$, the Lipschitz property and the minorant condition give
+This proposition is a specialization of a property of the Pasch--Hausdorff envelope \cite[Sec.~2]{beck2024exact}.
+Choosing $\mathbf{p}=\mathbf{z}$ and $\mathbf{q}=\mathbf{0}$ in \eqref{eq:ic-penalty} gives $\Psi_\tau(\mathbf{z})\leq\|\mathbf{z}\|_2^2$.
+Proposition~\ref{prop:edge-difference-sensitivity} guarantees the required $\ell_1$-Lipschitz continuity of $\Psi_\tau$.
+For any admissible $g$ and any $\mathbf{y},\mathbf{z}\in\mathbb{R}^{|\mathcal{E}|}$, the Lipschitz property and the minorant condition give
 \begin{align}
 g(\mathbf{z})
 &\leq
@@ -472,36 +406,12 @@ g(\mathbf{y})
 2\tau\|\mathbf{z}-\mathbf{y}\|_1
 \nonumber\\
 &\leq
-Q(\mathbf{y})
+\|\mathbf{y}\|_2^2
 +
 2\tau\|\mathbf{z}-\mathbf{y}\|_1.
 \end{align}
-Taking the infimum over $\mathbf{y}$ yields
-\begin{align}
-g(\mathbf{z})
-&\leq
-\inf_{\mathbf{y}}
-\left\{
-Q(\mathbf{y})
-+
-2\tau\|\mathbf{z}-\mathbf{y}\|_1
-\right\}
-\nonumber\\
-&=
-\Psi_\tau(\mathbf{z}),
-\end{align}
-where the equality follows from \eqref{eq:ic-penalty} by setting $\mathbf{p}=\mathbf{y}$ and $\mathbf{q}=\mathbf{z}-\mathbf{y}$.
-This proves \eqref{eq:minorant-relation}.
+Taking the infimum over $\mathbf{y}$ and identifying $\mathbf{p}=\mathbf{y}$ and $\mathbf{q}=\mathbf{z}-\mathbf{y}$ in \eqref{eq:ic-penalty} yields $g(\mathbf{z})\leq\Psi_\tau(\mathbf{z})$.
 \end{IEEEproof}
 
-Together with \eqref{eq:relation-to-glr},
-Proposition~\ref{prop:largest-lipschitz-minorant}
-shows that the squared $\ell_2$ norm of the optimally
-separated component $\mathbf{q}^{\star}$ represents
-the minimum pointwise attenuation of the quadratic GLR
-penalty among minorants satisfying the prescribed
-$\ell_1$-Lipschitz constraint.
-Thus, the proposed infimal-convolution design achieves
-bounded edge-domain perturbation sensitivity while
-modifying the original GLR evaluation only to the
-extent necessary under this constraint.
+Thus, for a given sensitivity bound determined by $\tau$, the proposed edge-domain penalty $\Psi_\tau$ is the optimal replacement for the quadratic evaluation of GLR.
+In view of \eqref{eq:relation-to-glr}, this optimality implies that the squared $\ell_2$ norm of the optimally separated component $\mathbf{q}^{\star}$ represents the minimum pointwise reduction of the quadratic GLR penalty required to achieve the prescribed sensitivity bound.

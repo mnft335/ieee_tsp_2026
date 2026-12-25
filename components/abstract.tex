@@ -1,10 +1,9 @@
 Graph signal recovery commonly relies on graph Laplacian regularization (GLR) to promote smoothness over a given graph.
-In practice, however, the available graph is often only an imperfect proxy for the underlying signal variation structure, and inaccuracies in its connectivity or edge weights can lead to excessive quadratic penalties on legitimate signal variations.
-Since the underlying signal is unknown, it is generally difficult to assess the appropriateness of the available graph in advance.
-In this paper, we seek to mitigate the adverse effects of graph inaccuracies while preserving the original smoothness evaluation of GLR as faithfully as possible.
-To this end, we propose an infimal-convolution-based magnitude-adaptive regularizer that decomposes proxy-weighted signal differences into quadratically and linearly evaluated components.
+In practice, however, the available graph is often an imperfect proxy for the underlying signal variation structure, and its appropriateness is generally difficult to assess in advance.
+We show that graph inaccuracies can give rise to outlier-like components in the weighted signal differences evaluated quadratically by GLR, potentially leading to oversmoothing.
+To mitigate such oversmoothing while preserving the original smoothness evaluation of GLR as faithfully as possible, we propose an infimal-convolution-based magnitude-adaptive regularizer that optimally decomposes these differences into quadratically and linearly evaluated components.
 The resulting edge-domain penalty coincides with a scaled separable Huber penalty, preserving the original quadratic evaluation of GLR for small differences while moderating the influence of large ones through linear growth.
-We establish that the proposed penalty has bounded sensitivity to perturbations in proxy-weighted signal differences and is the pointwise largest minorant of the quadratic GLR penalty under a prescribed $\ell_1$-Lipschitz constraint.
-We formulate graph signal recovery with the proposed regularizer as a constrained convex optimization problem and develop an efficient solver based on preconditioned primal--dual splitting.
-Synthetic inpainting experiments demonstrate that the proposed method improves recovery performance under inaccurate graphs while largely preserving the recovery performance of GLR under accurate graphs.
-Denoising experiments on real-world meteorological signals further demonstrate the practical effectiveness of the proposed regularizer when recovery relies on spatial proxy graphs that may not appropriately represent the underlying signal variation.
+We characterize its robustness through global Lipschitz continuity and establish its optimality in preserving the quadratic evaluation of GLR: it is the pointwise largest minorant of the quadratic GLR penalty under a prescribed $\ell_1$-Lipschitz constraint.
+We formulate graph signal recovery with the proposed regularizer as a constrained convex optimization problem and develop a preconditioned primal--dual splitting algorithm with closed-form proximal steps.
+Synthetic inpainting experiments demonstrate that the proposed method improves recovery performance under inaccurate graphs while largely preserving GLR's recovery performance under accurate graphs.
+Denoising experiments on real-world meteorological signals further demonstrate its ability to accommodate different signal variation structures without knowledge of the ground-truth graph.
